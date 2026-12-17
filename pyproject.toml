@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sailcli-tools"
+version = "0.1.0"
+description = "SailCLI development tools"
+requires-python = ">=3.11"
+dependencies = [
+    "click>=8.1,<9",
+]
+
+[project.scripts]
+sailcli = "tools.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["tools", "tools.*"]
+namespaces = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests/PythonChecks"]
