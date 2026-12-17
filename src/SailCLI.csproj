@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>SailCLI</AssemblyName>
+    <Authors>August</Authors>
     <Version>0.1.0</Version>
+    <PluginGuid>august.sailcli</PluginGuid>
     <SailwindDir Condition="'$(SailwindDir)' == ''"
       >$(HOME)/.local/share/Steam/steamapps/common/Sailwind</SailwindDir>
     <ManagedDir>$(SailwindDir)/Sailwind_Data/Managed</ManagedDir>
@@ -14,4 +17,20 @@
     <Reference Include="$(ManagedDir)/UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.TextRenderingModule.dll" Private="false" />
   </ItemGroup>
+  <Target Name="GeneratePluginInfo" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)PluginInfo.g.cs" />
+      <PluginInfoLine Include="namespace SailCLI { internal static class PluginInfo {" />
+      <PluginInfoLine Include="internal const string Guid = &quot;$(PluginGuid)&quot;%3B" />
+      <PluginInfoLine Include="internal const string Name = &quot;$(AssemblyName)&quot;%3B" />
+      <PluginInfoLine Include="internal const string Version = &quot;$(Version)&quot;%3B" />
+      <PluginInfoLine Include="} }" />
+    </ItemGroup>
+    <WriteLinesToFile
+      File="$(IntermediateOutputPath)PluginInfo.g.cs"
+      Lines="@(PluginInfoLine)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true"
+    />
+  </Target>
 </Project>

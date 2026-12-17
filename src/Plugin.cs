@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace SailCLI
 {
-    [BepInPlugin("august.sailcli", "SailCLI", "0.1.0")]
+    [BepInPlugin(PluginInfo.Guid, PluginInfo.Name, PluginInfo.Version)]
     [DefaultExecutionOrder(-10000)]
     public sealed class Plugin : BaseUnityPlugin
     {
@@ -42,18 +42,18 @@ namespace SailCLI
                 };
             }
 
-            float width = Mathf.Min(840f, Screen.width - 32f);
+            float width = Mathf.Min(1280f, Screen.width - 32f);
             float line = textStyle.lineHeight + 2f;
             float height = 10 * line + 32f;
             int previousDepth = GUI.depth;
             Color previousColor = GUI.color;
             GUI.depth = -1000;
-            GUI.color = new Color(0.03f, 0.07f, 0.1f, 0.96f);
+            GUI.color = new Color(0.03f, 0.07f, 0.1f, 0.72f);
             GUI.DrawTexture(new Rect(16, 16, width, height), Texture2D.whiteTexture);
             GUI.color = Color.cyan;
             GUI.Label(
                 new Rect(30, 24, width - 28, line + 6),
-                "SailCLI    ~  toggle console",
+                PluginInfo.Name + "    ~  toggle console",
                 textStyle
             );
             GUI.color = Color.white;

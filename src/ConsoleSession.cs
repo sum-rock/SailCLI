@@ -45,7 +45,9 @@ namespace SailCLI
             lines.Enqueue("> " + command);
             if (command.Equals("help", StringComparison.OrdinalIgnoreCase))
             {
-                lines.Enqueue("Welcome to SailCLI, the command console for Sailwind.");
+                lines.Enqueue(
+                    "Welcome to " + PluginInfo.Name + ", the command console for Sailwind."
+                );
                 lines.Enqueue("help    Show this introduction and the available commands.");
                 lines.Enqueue("Press ~ to close or reopen the console.");
             }
