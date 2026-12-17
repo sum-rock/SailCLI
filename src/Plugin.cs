@@ -44,7 +44,11 @@ namespace SailCLI
 
             float width = Mathf.Min(1280f, Screen.width - 32f);
             float line = textStyle.lineHeight + 2f;
-            float height = 10 * line + 32f;
+            float height = Mathf.Min(
+                (ConsoleSession.OutputLines + 2) * line + 64f,
+                Screen.height - 32f
+            );
+            float promptY = height - line + 4f;
             int previousDepth = GUI.depth;
             Color previousColor = GUI.color;
             GUI.depth = -1000;
@@ -57,10 +61,14 @@ namespace SailCLI
                 textStyle
             );
             GUI.color = Color.white;
-            GUI.Label(new Rect(30, 32 + line, width - 28, 8 * line), session.Output, textStyle);
+            GUI.Label(
+                new Rect(30, 32 + line, width - 28, height - 2 * line - 32f),
+                session.Output,
+                textStyle
+            );
             GUI.color = Color.cyan;
             GUI.Label(
-                new Rect(30, 36 + 9 * line, width - 28, line + 6),
+                new Rect(30, promptY, width - 28, line + 6),
                 "> " + session.InputLine + "_",
                 textStyle
             );

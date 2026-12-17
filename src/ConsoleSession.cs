@@ -6,6 +6,8 @@ namespace SailCLI
 {
     internal sealed class ConsoleSession
     {
+        public const int OutputLines = 18;
+
         private readonly Queue<string> lines = new Queue<string>();
         public string InputLine { get; private set; } = "";
         public string Output { get; private set; } = "Type help and press Enter to get started.";
@@ -56,7 +58,7 @@ namespace SailCLI
                 lines.Enqueue("Unknown command. Type help to see available commands.");
             }
 
-            while (lines.Count > 8)
+            while (lines.Count > OutputLines)
                 lines.Dequeue();
             Output = string.Join("\n", lines);
         }
