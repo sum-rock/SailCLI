@@ -11,18 +11,41 @@ namespace SailCLI
         private readonly ConsoleSession session = new ConsoleSession();
         private bool isOpen;
         private GUIStyle textStyle;
+        private int scrollDirection;
+        private float nextScrollTime;
 
         private void Update()
         {
             if (Input.GetKeyDown(KeyCode.BackQuote))
+            {
                 isOpen = !isOpen;
+                scrollDirection = 0;
+            }
             else if (isOpen)
+            {
+                HandleScrolling();
                 session.Read(text: Input.inputString);
+            }
             else
                 return;
 
             // Consume this frame's input before gameplay shortcuts can react.
             Input.ResetInputAxes();
+        }
+
+        private void HandleScrolling()
+        {
+            int direction =
+                Input.GetKey(KeyCode.UpArrow) ? -1
+                : Input.GetKey(KeyCode.DownArrow) ? 1
+                : 0;
+            bool changed = direction != scrollDirection;
+            scrollDirection = direction;
+            if (direction == 0 || (!changed && Time.unscaledTime < nextScrollTime))
+                return;
+
+            session.Scroll(delta: direction);
+            nextScrollTime = Time.unscaledTime + (changed ? 0.35f : 0.06f);
         }
 
         private void OnGUI()
@@ -49,6 +72,14 @@ namespace SailCLI
                 Screen.height - 32f
             );
             float promptY = height - line + 4f;
+            float outputHeight = height - 2 * line - 32f;
+            session.SetVisibleLines(
+                count: Mathf.Clamp(
+                    Mathf.FloorToInt(outputHeight / line),
+                    1,
+                    ConsoleSession.OutputLines
+                )
+            );
             int previousDepth = GUI.depth;
             Color previousColor = GUI.color;
             GUI.depth = -1000;
@@ -57,15 +88,13 @@ namespace SailCLI
             GUI.color = Color.cyan;
             GUI.Label(
                 new Rect(30, 24, width - 28, line + 6),
-                PluginInfo.Name + "    ~  toggle console",
+                PluginInfo.Name
+                    + "    ~  toggle console    Up/Down  scroll"
+                    + session.ScrollPosition,
                 textStyle
             );
             GUI.color = Color.white;
-            GUI.Label(
-                new Rect(30, 32 + line, width - 28, height - 2 * line - 32f),
-                session.Output,
-                textStyle
-            );
+            GUI.Label(new Rect(30, 32 + line, width - 28, outputHeight), session.Output, textStyle);
             GUI.color = Color.cyan;
             GUI.Label(
                 new Rect(30, promptY, width - 28, line + 6),

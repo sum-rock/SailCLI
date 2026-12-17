@@ -1,4 +1,4 @@
-// Edits the current command and keeps the last few lines of terminal output.
+// Edits the current command and manages scrollable terminal output.
 using System;
 using System.Collections.Generic;
 
@@ -8,9 +8,46 @@ namespace SailCLI
     {
         public const int OutputLines = 18;
 
-        private readonly Queue<string> lines = new Queue<string>();
+        private const int HistoryLimit = 512;
+        private readonly List<string> lines = new List<string>();
+        private int firstLine;
+        private int visibleLines = OutputLines;
+        public string ScrollPosition { get; private set; } = "";
         public string InputLine { get; private set; } = "";
         public string Output { get; private set; } = "Type help and press Enter to get started.";
+
+        public void SetVisibleLines(int count)
+        {
+            if (count == visibleLines)
+                return;
+
+            visibleLines = count;
+            RefreshOutput();
+        }
+
+        public void Scroll(int delta)
+        {
+            int target = Math.Max(0, Math.Min(firstLine + delta, lines.Count - visibleLines));
+            if (target == firstLine)
+                return;
+
+            firstLine = target;
+            RefreshOutput();
+        }
+
+        private void RefreshOutput()
+        {
+            if (lines.Count == 0)
+                return;
+
+            firstLine = Math.Min(firstLine, Math.Max(0, lines.Count - visibleLines));
+            int count = Math.Min(visibleLines, lines.Count);
+            Output = string.Join("\n", lines.GetRange(firstLine, count));
+            ScrollPosition =
+                lines.Count > visibleLines
+                    ? $"    {firstLine + 1}-{firstLine + count} of {lines.Count}"
+                    : "";
+        }
 
         public void Read(string text)
         {
@@ -45,19 +82,16 @@ namespace SailCLI
                 return;
 
             string[] args = command.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            lines.Enqueue("> " + command);
+            int commandStart = lines.Count;
+            lines.Add("> " + command);
             if (command.Equals("help", StringComparison.OrdinalIgnoreCase))
             {
-                lines.Enqueue(
-                    "Welcome to " + PluginInfo.Name + ", the command console for Sailwind."
-                );
-                lines.Enqueue("help    Show this introduction and the available commands.");
-                lines.Enqueue("world list boats [page]    List boat scene indexes and names.");
-                lines.Enqueue("world list islands [page]    List island indexes and names.");
-                lines.Enqueue(
-                    "world list shipyards [page]    List loaded shipyards and session IDs."
-                );
-                lines.Enqueue("Press ~ to close or reopen the console.");
+                lines.Add("Welcome to " + PluginInfo.Name + ", the command console for Sailwind.");
+                lines.Add("help    Show this introduction and the available commands.");
+                lines.Add("world list boats    List boat scene indexes and names.");
+                lines.Add("world list islands    List island indexes and names.");
+                lines.Add("world list shipyards    List loaded shipyards and session IDs.");
+                lines.Add("Press ~ to close or reopen the console.");
             }
             else if (args[0].Equals("world", StringComparison.OrdinalIgnoreCase))
             {
@@ -65,12 +99,14 @@ namespace SailCLI
             }
             else
             {
-                lines.Enqueue("Unknown command. Type help to see available commands.");
+                lines.Add("Unknown command. Type help to see available commands.");
             }
 
-            while (lines.Count > OutputLines)
-                lines.Dequeue();
-            Output = string.Join("\n", lines);
+            // Keep the full latest result even if a single list exceeds the history limit.
+            int discard = Math.Min(commandStart, Math.Max(0, lines.Count - HistoryLimit));
+            lines.RemoveRange(0, discard);
+            firstLine = commandStart - discard;
+            RefreshOutput();
         }
     }
 }
