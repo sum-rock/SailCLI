@@ -14,8 +14,11 @@ namespace SailCLI
         private int scrollDirection;
         private float nextScrollTime;
 
+        private void OnDisable() => session.CancelMove();
+
         private void Update()
         {
+            session.UpdateMove();
             if (Input.GetKeyDown(KeyCode.BackQuote))
             {
                 isOpen = !isOpen;

@@ -14,6 +14,7 @@
     <Reference Include="$(SailwindDir)/BepInEx/core/BepInEx.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.InputModule.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.TextRenderingModule.dll" Private="false" />

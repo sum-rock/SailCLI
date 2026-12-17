@@ -33,6 +33,7 @@ namespace SailCLI
 
         private const int HistoryLimit = 512;
         private readonly List<ConsoleLine> lines = new List<ConsoleLine>();
+        private readonly PlayerCommands player = new PlayerCommands(world: new SailwindWorld());
         private int firstLine;
         private int visibleLines = OutputLines;
         public string ScrollPosition { get; private set; } = "";
@@ -98,6 +99,28 @@ namespace SailCLI
             }
         }
 
+        public void CancelMove() => player.Cancel();
+
+        public void UpdateMove()
+        {
+            string result;
+            try
+            {
+                result = player.Update();
+                if (result == null)
+                    return;
+            }
+            catch (Exception error)
+            {
+                UnityEngine.Debug.LogException(error);
+                result = "Could not move the player to the trade office.";
+            }
+
+            lines.Add(result);
+            firstLine = Math.Max(0, lines.Count - visibleLines);
+            RefreshOutput();
+        }
+
         private void Submit()
         {
             string command = InputLine.Trim();
@@ -112,10 +135,15 @@ namespace SailCLI
             {
                 lines.Add("Welcome to " + PluginInfo.Name + ", the command console for Sailwind.");
                 lines.Add("help    Show this introduction and the available commands.");
+                lines.Add("player moveto island \"<name|id>\"    Move to the trade office.");
                 lines.Add("world list boats    List boat scene indexes and names.");
                 lines.Add("world list islands    List island indexes and names.");
                 lines.Add("world list shipyards    List loaded shipyards and session IDs.");
                 lines.Add("Press ~ to close or reopen the console.");
+            }
+            else if (args[0].Equals("player", StringComparison.OrdinalIgnoreCase))
+            {
+                lines.Add(player.Execute(command: command));
             }
             else if (args[0].Equals("world", StringComparison.OrdinalIgnoreCase))
             {
