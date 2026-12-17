@@ -4,17 +4,41 @@ using System.Collections.Generic;
 
 namespace SailCLI
 {
+    internal readonly struct ConsoleLine
+    {
+        public readonly string Text;
+        public readonly string Name;
+        public readonly string Scene;
+        public readonly bool IsHeader;
+
+        public ConsoleLine(
+            string text,
+            string name = null,
+            string scene = null,
+            bool isHeader = false
+        )
+        {
+            Text = text;
+            Name = name;
+            Scene = scene;
+            IsHeader = isHeader;
+        }
+
+        public static implicit operator ConsoleLine(string text) => new ConsoleLine(text: text);
+    }
+
     internal sealed class ConsoleSession
     {
         public const int OutputLines = 18;
 
         private const int HistoryLimit = 512;
-        private readonly List<string> lines = new List<string>();
+        private readonly List<ConsoleLine> lines = new List<ConsoleLine>();
         private int firstLine;
         private int visibleLines = OutputLines;
         public string ScrollPosition { get; private set; } = "";
         public string InputLine { get; private set; } = "";
-        public string Output { get; private set; } = "Type help and press Enter to get started.";
+        public IReadOnlyList<ConsoleLine> Output { get; private set; } =
+            new ConsoleLine[] { "Type help and press Enter to get started." };
 
         public void SetVisibleLines(int count)
         {
@@ -42,7 +66,7 @@ namespace SailCLI
 
             firstLine = Math.Min(firstLine, Math.Max(0, lines.Count - visibleLines));
             int count = Math.Min(visibleLines, lines.Count);
-            Output = string.Join("\n", lines.GetRange(firstLine, count));
+            Output = lines.GetRange(firstLine, count);
             ScrollPosition =
                 lines.Count > visibleLines
                     ? $"    {firstLine + 1}-{firstLine + count} of {lines.Count}"

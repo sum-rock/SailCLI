@@ -7,7 +7,7 @@ namespace SailCLI
 {
     internal static class WorldCommands
     {
-        public static void Execute(string[] args, List<string> output)
+        public static void Execute(string[] args, List<ConsoleLine> output)
         {
             string subject = args.Length >= 3 ? args[2].ToLowerInvariant() : "";
             if (
@@ -26,8 +26,8 @@ namespace SailCLI
                 return;
             }
 
-            var rows = new SortedList<int, string>();
-            string heading = "Index    Name";
+            var rows = new SortedList<int, ConsoleLine>();
+            var heading = new ConsoleLine(text: "Index", name: "Name", isHeader: true);
             switch (subject)
             {
                 case "boats":
@@ -39,7 +39,10 @@ namespace SailCLI
                     foreach (var obj in SaveLoadManager.instance.GetCurrentObjects())
                     {
                         if (obj && obj.GetComponent<BoatRefs>())
-                            rows.Add(obj.sceneIndex, obj.name);
+                            rows.Add(
+                                obj.sceneIndex,
+                                new ConsoleLine(text: obj.sceneIndex.ToString(), name: obj.name)
+                            );
                     }
                     break;
                 case "islands":
@@ -49,19 +52,37 @@ namespace SailCLI
                         for (int index = 0; index < islands.Length; index++)
                         {
                             if (islands[index])
-                                rows.Add(index, islands[index].name);
+                                rows.Add(
+                                    index,
+                                    new ConsoleLine(
+                                        text: index.ToString(),
+                                        name: islands[index].name
+                                    )
+                                );
                         }
                     }
                     break;
                 case "shipyards":
-                    heading = "Instance ID    Name    (Loaded scene)";
+                    heading = new ConsoleLine(
+                        text: "Instance ID",
+                        name: "Name",
+                        scene: "Loaded scene",
+                        isHeader: true
+                    );
                     foreach (var yard in Resources.FindObjectsOfTypeAll<Shipyard>())
                     {
                         if (yard && yard.gameObject.scene.isLoaded)
+                        {
+                            int id = yard.GetInstanceID();
                             rows.Add(
-                                yard.GetInstanceID(),
-                                $"{yard.name}    ({yard.gameObject.scene.name})"
+                                id,
+                                new ConsoleLine(
+                                    text: id.ToString(),
+                                    name: yard.name,
+                                    scene: yard.gameObject.scene.name
+                                )
                             );
+                        }
                     }
                     break;
             }
@@ -77,8 +98,7 @@ namespace SailCLI
             }
 
             output.Add(heading);
-            foreach (var row in rows)
-                output.Add($"[{row.Key}]    {row.Value}");
+            output.AddRange(rows.Values);
         }
     }
 }

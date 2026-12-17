@@ -48,6 +48,50 @@ namespace SailCLI
             nextScrollTime = Time.unscaledTime + (changed ? 0.35f : 0.06f);
         }
 
+        private void DrawOutput(Rect row)
+        {
+            float idWidth = Mathf.Min(132f, row.width * 0.35f);
+            for (int i = 0; i < session.Output.Count; i++)
+            {
+                var line = session.Output[i];
+                if (line.IsHeader)
+                {
+                    GUI.color = new Color(0f, 0.85f, 1f, 0.15f);
+                    GUI.DrawTexture(row, Texture2D.whiteTexture);
+                }
+
+                GUI.color = line.IsHeader ? Color.cyan : Color.white;
+                if (line.Name == null)
+                {
+                    GUI.Label(row, line.Text, textStyle);
+                }
+                else
+                {
+                    float remaining = row.width - idWidth;
+                    float nameWidth =
+                        line.Scene == null ? remaining : Mathf.Min(420f, remaining * 0.55f);
+                    GUI.Label(new Rect(row.x, row.y, idWidth, row.height), line.Text, textStyle);
+                    GUI.Label(
+                        new Rect(row.x + idWidth, row.y, nameWidth, row.height),
+                        line.Name,
+                        textStyle
+                    );
+                    if (line.Scene != null)
+                        GUI.Label(
+                            new Rect(
+                                row.x + idWidth + nameWidth,
+                                row.y,
+                                remaining - nameWidth,
+                                row.height
+                            ),
+                            line.Scene,
+                            textStyle
+                        );
+                }
+                row.y += row.height;
+            }
+        }
+
         private void OnGUI()
         {
             if (!isOpen || Event.current.type != EventType.Repaint)
@@ -58,6 +102,8 @@ namespace SailCLI
                 textStyle = new GUIStyle(GUI.skin.label)
                 {
                     fontSize = 17,
+                    padding = new RectOffset(4, 4, 0, 0),
+                    alignment = TextAnchor.MiddleLeft,
                     richText = false,
                     wordWrap = false,
                     clipping = TextClipping.Clip,
@@ -93,8 +139,7 @@ namespace SailCLI
                     + session.ScrollPosition,
                 textStyle
             );
-            GUI.color = Color.white;
-            GUI.Label(new Rect(30, 32 + line, width - 28, outputHeight), session.Output, textStyle);
+            DrawOutput(row: new Rect(30, 32 + line, width - 28, line));
             GUI.color = Color.cyan;
             GUI.Label(
                 new Rect(30, promptY, width - 28, line + 6),
