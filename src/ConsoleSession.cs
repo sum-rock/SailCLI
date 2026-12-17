@@ -44,6 +44,7 @@ namespace SailCLI
             if (command.Length == 0)
                 return;
 
+            string[] args = command.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             lines.Enqueue("> " + command);
             if (command.Equals("help", StringComparison.OrdinalIgnoreCase))
             {
@@ -51,7 +52,16 @@ namespace SailCLI
                     "Welcome to " + PluginInfo.Name + ", the command console for Sailwind."
                 );
                 lines.Enqueue("help    Show this introduction and the available commands.");
+                lines.Enqueue("world list boats [page]    List boat scene indexes and names.");
+                lines.Enqueue("world list islands [page]    List island indexes and names.");
+                lines.Enqueue(
+                    "world list shipyards [page]    List loaded shipyards and session IDs."
+                );
                 lines.Enqueue("Press ~ to close or reopen the console.");
+            }
+            else if (args[0].Equals("world", StringComparison.OrdinalIgnoreCase))
+            {
+                WorldCommands.Execute(args: args, output: lines);
             }
             else
             {

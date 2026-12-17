@@ -10,6 +10,7 @@
     <ManagedDir>$(SailwindDir)/Sailwind_Data/Managed</ManagedDir>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="$(ManagedDir)/Assembly-CSharp.dll" Private="false" />
     <Reference Include="$(SailwindDir)/BepInEx/core/BepInEx.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
