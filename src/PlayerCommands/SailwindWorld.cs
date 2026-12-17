@@ -9,7 +9,7 @@ namespace SailCLI
             && Refs.islands != null
             && Port.ports != null;
         public float Now => UnityEngine.Time.realtimeSinceStartup;
-        public int IslandCount => Refs.islands.Length;
+        public int IslandCount => Refs.islands?.Length ?? 0;
 
         public string IslandName(int index) =>
             Refs.islands[index] ? Refs.islands[index].name : null;
@@ -19,7 +19,7 @@ namespace SailCLI
             office = null;
             var island = Refs.islands[index];
             var horizon = island.GetComponent<IslandHorizon>();
-            if (!horizon)
+            if (!horizon || Port.ports == null)
                 return false;
             foreach (var port in Port.ports)
             {

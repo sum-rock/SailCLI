@@ -72,14 +72,14 @@ namespace SailCLI
                 {
                     float remaining = row.width - idWidth;
                     float nameWidth =
-                        line.Scene == null ? remaining : Mathf.Min(420f, remaining * 0.55f);
+                        line.ThirdColumn == null ? remaining : Mathf.Min(420f, remaining * 0.55f);
                     GUI.Label(new Rect(row.x, row.y, idWidth, row.height), line.Text, textStyle);
                     GUI.Label(
                         new Rect(row.x + idWidth, row.y, nameWidth, row.height),
                         line.Name,
                         textStyle
                     );
-                    if (line.Scene != null)
+                    if (line.ThirdColumn != null)
                         GUI.Label(
                             new Rect(
                                 row.x + idWidth + nameWidth,
@@ -87,7 +87,7 @@ namespace SailCLI
                                 remaining - nameWidth,
                                 row.height
                             ),
-                            line.Scene,
+                            line.ThirdColumn,
                             textStyle
                         );
                 }

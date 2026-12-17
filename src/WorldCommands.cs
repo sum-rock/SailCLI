@@ -46,27 +46,13 @@ namespace SailCLI
                     }
                     break;
                 case "islands":
-                    var islands = Refs.islands;
-                    if (islands != null)
-                    {
-                        for (int index = 0; index < islands.Length; index++)
-                        {
-                            if (islands[index])
-                                rows.Add(
-                                    index,
-                                    new ConsoleLine(
-                                        text: index.ToString(),
-                                        name: islands[index].name
-                                    )
-                                );
-                        }
-                    }
-                    break;
+                    IslandList.Append(world: new SailwindWorld(), output: output);
+                    return;
                 case "shipyards":
                     heading = new ConsoleLine(
                         text: "Instance ID",
                         name: "Name",
-                        scene: "Loaded scene",
+                        thirdColumn: "Loaded scene",
                         isHeader: true
                     );
                     foreach (var yard in Resources.FindObjectsOfTypeAll<Shipyard>())
@@ -79,7 +65,7 @@ namespace SailCLI
                                 new ConsoleLine(
                                     text: id.ToString(),
                                     name: yard.name,
-                                    scene: yard.gameObject.scene.name
+                                    thirdColumn: yard.gameObject.scene.name
                                 )
                             );
                         }

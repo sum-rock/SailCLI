@@ -4,29 +4,6 @@ using System.Collections.Generic;
 
 namespace SailCLI
 {
-    internal readonly struct ConsoleLine
-    {
-        public readonly string Text;
-        public readonly string Name;
-        public readonly string Scene;
-        public readonly bool IsHeader;
-
-        public ConsoleLine(
-            string text,
-            string name = null,
-            string scene = null,
-            bool isHeader = false
-        )
-        {
-            Text = text;
-            Name = name;
-            Scene = scene;
-            IsHeader = isHeader;
-        }
-
-        public static implicit operator ConsoleLine(string text) => new ConsoleLine(text: text);
-    }
-
     internal sealed class ConsoleSession
     {
         public const int OutputLines = 18;
@@ -137,7 +114,7 @@ namespace SailCLI
                 lines.Add("help    Show this introduction and the available commands.");
                 lines.Add("player moveto island \"<name|id>\"    Move to the trade office.");
                 lines.Add("world list boats    List boat scene indexes and names.");
-                lines.Add("world list islands    List island indexes and names.");
+                lines.Add("world list islands    List islands and mark trade offices with x.");
                 lines.Add("world list shipyards    List loaded shipyards and session IDs.");
                 lines.Add("Press ~ to close or reopen the console.");
             }

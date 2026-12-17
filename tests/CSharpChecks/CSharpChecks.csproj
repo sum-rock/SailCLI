@@ -10,6 +10,8 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../src/ConsoleLine.cs" />
+    <Compile Include="../../src/IslandList.cs" />
     <Compile Include="../../src/PlayerCommands.cs" />
     <Compile Include="../../src/PlayerCommands/IslandMove.cs" />
   </ItemGroup>
