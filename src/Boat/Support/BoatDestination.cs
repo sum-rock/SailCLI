@@ -7,12 +7,14 @@ namespace SailCLI.Boat
     internal sealed class BoatDestination : IslandDestination, IBoatDestination
     {
         private readonly BoatRefs boat;
+        private readonly BoatVisibility visibility;
         private BoatTransfer transfer;
 
         public BoatDestination(IslandHorizon horizon, BoatRefs boat)
             : base(horizon)
         {
             this.boat = boat;
+            visibility = new BoatVisibility(boat);
             PlayerAboard = IsCurrentBoat;
         }
 
@@ -22,11 +24,28 @@ namespace SailCLI.Boat
             GameState.currentBoat && GameState.currentBoat.GetComponentInParent<BoatRefs>() == boat;
 
         // Keep the original target and cancel if the player boards or leaves it during loading.
-        public override bool CanMove =>
-            base.CanMove
-            && boat
-            && boat.gameObject.activeInHierarchy
-            && IsCurrentBoat == PlayerAboard;
+        public override bool CanMove => UnavailableReason == null;
+
+        public string UnavailableReason
+        {
+            get
+            {
+                if (!horizon)
+                    return "The destination island is no longer loaded.";
+                if (!boat)
+                    return "The selected boat is no longer loaded.";
+                if (IsCurrentBoat != PlayerAboard)
+                    return "You boarded or left the selected boat during loading.";
+                if (!base.CanMove)
+                    return "The player is no longer ready to move.";
+                if (!visibility.CanActivate)
+                    return "The boat is inactive for a reason other than distance.";
+                return null;
+            }
+        }
+
+        public ConsoleLine WithActiveBoat(System.Func<ConsoleLine> action) =>
+            visibility.WithActiveBoat(action);
 
         public string Prepare(BoatTarget target)
         {

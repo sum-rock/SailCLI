@@ -41,6 +41,8 @@ namespace SailCLI.Util
     internal interface IBoatDestination : IIslandDestination
     {
         bool PlayerAboard { get; }
+        string UnavailableReason { get; }
+        ConsoleLine WithActiveBoat(Func<ConsoleLine> action);
         string Prepare(BoatTarget target);
         void Apply();
         bool ResetSafeState();

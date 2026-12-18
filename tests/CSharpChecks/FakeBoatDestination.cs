@@ -8,7 +8,24 @@ namespace SailCLI.Tests
     internal sealed class FakeBoatDestination : IBoatDestination
     {
         public bool PlayerAboard { get; set; }
-        public bool CanMove { get; set; } = true;
+        public bool CanMove => UnavailableReason == null;
+        public string UnavailableReason { get; set; }
+        public bool Active { get; set; } = true;
+
+        public ConsoleLine WithActiveBoat(Func<ConsoleLine> action)
+        {
+            bool wasActive = Active;
+            Active = true;
+            try
+            {
+                return action();
+            }
+            finally
+            {
+                Active = wasActive || AtDestination;
+            }
+        }
+
         public bool IsReady { get; set; } = true;
         public float Distance => 20000f;
         public IslandDistances Distances { get; set; } = new(1800f, 1000f, 10000f);
@@ -22,6 +39,8 @@ namespace SailCLI.Tests
 
         public string Prepare(BoatTarget target)
         {
+            if (!Active)
+                throw new InvalidOperationException("Cannot prepare an inactive boat.");
             Target = target;
             Calls.Add("prepare");
             return Error;

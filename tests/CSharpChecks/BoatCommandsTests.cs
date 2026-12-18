@@ -265,10 +265,53 @@ namespace SailCLI.Tests
         }
 
         [Fact]
+        public void ReportsWhyTheSelectedBoatCannotMove()
+        {
+            Destination.UnavailableReason = "The selected boat is no longer loaded.";
+            Execute("boat moveto island 77 3");
+            Assert.Equal(
+                "Cannot move boat 77. The selected boat is no longer loaded.",
+                movement.Update()?.Text
+            );
+            Assert.Equal(original, Destination.Distances);
+            Assert.Empty(Destination.Calls);
+        }
+
+        [Theory]
+        [InlineData("island")]
+        [InlineData("shipyard")]
+        public void WakesDistantBoatOnlyForPlacement(string target)
+        {
+            Destination.Active = false;
+            Destination.IsReady = false;
+            Execute($"boat moveto {target} 77 3");
+            Assert.Null(movement.Update());
+            Assert.Null(movement.Update());
+            Assert.False(Destination.Active);
+            Destination.IsReady = true;
+            Assert.StartsWith("Moved boat 77", Finish());
+            Assert.True(Destination.Active);
+            Assert.Null(world.BoardingTarget);
+            Assert.Equal(new[] { "prepare", "apply", "reset" }, Destination.Calls);
+        }
+
+        [Fact]
+        public void RejectedDistantMoveRestoresHiddenBoat()
+        {
+            Destination.Active = false;
+            Destination.RejectMove = true;
+            Execute("boat moveto island 77 3");
+            Assert.Null(movement.Update());
+            Assert.StartsWith("Boat physics rejected", Finish());
+            Assert.False(Destination.Active);
+            Assert.False(Destination.AtDestination);
+        }
+
+        [Fact]
         public void LeavingBoatCancelsPendingMove()
         {
             Start();
-            Destination.CanMove = false;
+            Destination.UnavailableReason = "You left the boat.";
             Assert.StartsWith("Cannot move the boat", movement.Update()?.Text);
             Assert.Empty(Destination.Calls);
             Assert.Equal(original, Destination.Distances);

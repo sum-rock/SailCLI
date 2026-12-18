@@ -14,10 +14,9 @@ namespace SailCLI.Boat
             private readonly BoatTarget target;
             private readonly int? boatId;
             protected override string Location => target == BoatTarget.Dock ? "dock" : "shipyard";
+            private string Subject => boatId.HasValue ? $"boat {boatId}" : "the boat";
             protected override string Unavailable =>
-                boatId.HasValue
-                    ? $"Cannot move boat {boatId} right now."
-                    : "Cannot move the boat now. Stay aboard the same boat.";
+                $"Cannot move {Subject}. {destination.UnavailableReason}";
 
             private MoveTo(
                 string name,
@@ -71,7 +70,9 @@ namespace SailCLI.Boat
                 return movement.Start(new MoveTo(name, target, boatId, destination, world.Now));
             }
 
-            protected override ConsoleLine Arrive()
+            protected override ConsoleLine Arrive() => destination.WithActiveBoat(PlaceBoat);
+
+            private ConsoleLine PlaceBoat()
             {
                 string error = destination.Prepare(target);
                 if (error != null)
@@ -88,8 +89,7 @@ namespace SailCLI.Boat
                         );
                     if (destination.PlayerAboard)
                         destination.Recenter();
-                    string subject = boatId.HasValue ? $"boat {boatId}" : "the boat";
-                    return $"Moved {subject} to the {Location} on {name}.";
+                    return $"Moved {Subject} to the {Location} on {name}.";
                 }
                 finally
                 {
