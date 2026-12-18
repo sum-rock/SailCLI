@@ -14,6 +14,7 @@ namespace SailCLI
         private readonly ConsoleSession session = new ConsoleSession();
         private bool isOpen;
         private GUIStyle textStyle;
+        private HelpTable helpTable;
         private int scrollDirection;
         private float nextScrollTime;
 
@@ -74,6 +75,14 @@ namespace SailCLI
             for (int i = 0; i < session.Output.Count; i++)
             {
                 var line = session.Output[i];
+                if (line.Help != HelpRow.None)
+                {
+                    if (helpTable == null)
+                        helpTable = new HelpTable(textStyle);
+                    helpTable.Draw(row, line);
+                    row.y += row.height;
+                    continue;
+                }
                 if (line.IsHeader)
                 {
                     GUI.color = new Color(0f, 0.85f, 1f, 0.15f);

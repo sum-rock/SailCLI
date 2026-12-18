@@ -114,12 +114,24 @@ namespace SailCLI
             lines.Add("> " + command);
             if (command.Equals("help", StringComparison.OrdinalIgnoreCase))
             {
-                lines.Add("Welcome to " + PluginInfo.Name + ", the command console for Sailwind.");
-                lines.Add("help    Show this introduction and the available commands.");
+                lines.Add(new ConsoleLine("", help: HelpRow.Top));
+                lines.Add(
+                    new ConsoleLine(
+                        $"~ ~ ~    Welcome to {PluginInfo.Name}    /    Sailwind command console    ~ ~ ~",
+                        help: HelpRow.Welcome
+                    )
+                );
+                lines.Add(new ConsoleLine("[ COMMAND ]", "[ DESCRIPTION ]", help: HelpRow.Columns));
+                lines.Add(ConsoleLine.Command(">", "help", "Show this command guide."));
                 PlayerCommand.AddHelp(lines);
                 BoatCommand.AddHelp(lines);
                 WorldCommand.AddHelp(lines);
-                lines.Add("Press ~ to close or reopen the console.");
+                lines.Add(
+                    new ConsoleLine(
+                        "<required>     [optional]     |     Up/Down  scroll     |     ~  toggle console",
+                        help: HelpRow.Bottom
+                    )
+                );
             }
             else if (args[0].Equals("player", StringComparison.OrdinalIgnoreCase))
             {

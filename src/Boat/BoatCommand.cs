@@ -9,11 +9,19 @@ namespace SailCLI.Boat
     {
         public static void AddHelp(List<ConsoleLine> lines)
         {
-            lines.Add("boat moveto island <island id>    Move your current boat to a dock.");
-            lines.Add("boat moveto island <boat id> <island id>    Move a listed boat to a dock.");
-            lines.Add("boat moveto shipyard <island id>    Move your current boat to a shipyard.");
             lines.Add(
-                "boat moveto shipyard <boat id> <island id>    Move a boat by its list index."
+                ConsoleLine.Command(
+                    "+--",
+                    "boat moveto island [boat id] <island id>",
+                    "Dock the selected or current boat."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command(
+                    "\\--",
+                    "boat moveto shipyard [boat id] <island id>",
+                    "Take the selected or current boat to a yard."
+                )
             );
         }
 

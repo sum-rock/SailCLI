@@ -10,11 +10,37 @@ namespace SailCLI.Player
     {
         public static void AddHelp(List<ConsoleLine> lines)
         {
-            lines.Add("player moveto island <index>    Move to the trade office by island index.");
-            lines.Add("player moveto boat <id>    Board a boat by its world list boats index.");
-            lines.Add(SetStatus.Syntax + "    Set needs as a percentage.");
-            lines.Add(GiveMoney.Syntax + "    Add to your balance.");
-            lines.Add(GiveRep.Syntax + "    Add regional reputation.");
+            lines.Add(
+                ConsoleLine.Command(
+                    "+--",
+                    "player moveto island <island id>",
+                    "Go to the island's trade office."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command(
+                    "|--",
+                    "player moveto boat <boat id>",
+                    "Board a boat by its listed ID."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command(
+                    "|--",
+                    SetStatus.Syntax,
+                    "Set one or all needs as a percentage."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command("|--", GiveMoney.Syntax, "Add money in the selected currency.")
+            );
+            lines.Add(
+                ConsoleLine.Command(
+                    "\\--",
+                    GiveRep.Syntax,
+                    "Add reputation in the selected region."
+                )
+            );
         }
 
         public static ConsoleLine Execute(string[] args, Movement movement)

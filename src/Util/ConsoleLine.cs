@@ -1,6 +1,16 @@
 // Represents plain console output or a table row with up to four columns.
 namespace SailCLI.Util
 {
+    internal enum HelpRow
+    {
+        None,
+        Top,
+        Welcome,
+        Columns,
+        Command,
+        Bottom,
+    }
+
     internal readonly struct ConsoleLine
     {
         public readonly string Text;
@@ -9,6 +19,7 @@ namespace SailCLI.Util
         public readonly string FourthColumn;
         public readonly bool IsHeader;
         public readonly bool IsError;
+        public readonly HelpRow Help;
 
         public ConsoleLine(
             string text,
@@ -16,7 +27,8 @@ namespace SailCLI.Util
             string thirdColumn = null,
             string fourthColumn = null,
             bool isHeader = false,
-            bool isError = false
+            bool isError = false,
+            HelpRow help = HelpRow.None
         )
         {
             Text = text;
@@ -25,7 +37,16 @@ namespace SailCLI.Util
             FourthColumn = fourthColumn;
             IsHeader = isHeader;
             IsError = isError;
+            Help = help;
         }
+
+        public static ConsoleLine Command(string branch, string syntax, string description) =>
+            new ConsoleLine(
+                text: syntax,
+                name: description,
+                thirdColumn: branch,
+                help: HelpRow.Command
+            );
 
         public static ConsoleLine Error(string text) => new ConsoleLine(text: text, isError: true);
 
