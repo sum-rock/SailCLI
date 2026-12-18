@@ -37,6 +37,7 @@ namespace SailCLI.Util
         string Prepare();
         void Apply();
         bool ResetSafeState();
+        void Recenter();
         void Restore();
     }
 

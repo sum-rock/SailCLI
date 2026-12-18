@@ -55,6 +55,7 @@ namespace SailCLI.Boat
                     accepted = yard.ResetSafeState();
                     if (!accepted)
                         return "Boat physics rejected the move. Restored the original position.";
+                    yard.Recenter();
                     return $"Moved the boat to the shipyard on {name}.";
                 }
                 finally

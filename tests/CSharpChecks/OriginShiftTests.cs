@@ -1,5 +1,5 @@
 // Verifies long jumps recenter both axes while local moves leave the origin alone.
-using SailCLI.Player;
+using SailCLI.Util;
 using Xunit;
 
 namespace SailCLI.Tests

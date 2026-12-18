@@ -33,6 +33,7 @@ namespace SailCLI.Util
             {
                 controller.enabled = true;
             }
+            WorldOrigin.Recenter();
             return Placement.Moved;
         }
 

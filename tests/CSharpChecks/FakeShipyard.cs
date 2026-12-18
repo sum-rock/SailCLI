@@ -37,6 +37,8 @@ namespace SailCLI.Tests
             return !AtYard || !RejectMove;
         }
 
+        public void Recenter() => Calls.Add("recenter");
+
         public void Restore()
         {
             Calls.Add("restore");

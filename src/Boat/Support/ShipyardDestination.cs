@@ -57,6 +57,12 @@ namespace SailCLI.Boat
 
         public bool ResetSafeState() => transfer.ResetSafeState();
 
+        public void Recenter()
+        {
+            horizon.currentDistance = Distance;
+            WorldOrigin.Recenter();
+        }
+
         public void Restore() => transfer.Restore();
     }
 }

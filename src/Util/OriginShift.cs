@@ -1,7 +1,7 @@
-// Combines a long island jump into one horizontal shift in Sailwind's grid units.
+// Combines a long teleport into one horizontal shift in Sailwind's grid units.
 using System;
 
-namespace SailCLI.Player
+namespace SailCLI.Util
 {
     internal static class OriginShift
     {

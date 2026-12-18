@@ -94,7 +94,7 @@ namespace SailCLI.Tests
             Yard.IsReady = true;
             Assert.Equal("Moved the boat to the shipyard on Reef.", Finish());
             Assert.True(Yard.AtYard);
-            Assert.Equal(new[] { "prepare", "apply", "reset" }, Yard.Calls);
+            Assert.Equal(new[] { "prepare", "apply", "reset", "recenter" }, Yard.Calls);
         }
 
         [Fact]
