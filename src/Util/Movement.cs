@@ -7,6 +7,7 @@ namespace SailCLI.Util
     internal interface IGameWorld
     {
         bool IsLoaded { get; }
+        int[] PlayerBalances { get; }
         float Now { get; }
         int IslandCount { get; }
         string IslandName(int index);

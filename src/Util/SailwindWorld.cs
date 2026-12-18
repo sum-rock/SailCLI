@@ -1,4 +1,4 @@
-// Provides access to live player needs, boats and island destinations.
+// Provides access to live player data, boats and island destinations.
 using SailCLI.Boat;
 using SailCLI.Player;
 
@@ -7,6 +7,7 @@ namespace SailCLI.Util
     internal sealed class SailwindWorld : IGameWorld
     {
         public bool IsLoaded => GameState.playing && !GameState.currentlyLoading;
+        public int[] PlayerBalances => PlayerGold.currency;
         public float Now => UnityEngine.Time.realtimeSinceStartup;
         public int IslandCount => Refs.islands?.Length ?? 0;
 

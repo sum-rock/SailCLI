@@ -77,6 +77,65 @@ namespace SailCLI.Tests
             Assert.Equal((10, 20, 30), world.Needs);
         }
 
+        [Theory]
+        [InlineData("lions", 35, 20, 30, 40)]
+        [InlineData("Dragons", 10, 45, 30, 40)]
+        [InlineData("CROWNS", 10, 20, 55, 40)]
+        [InlineData("gold", 10, 20, 30, 65)]
+        public void AddsMoneyOnlyToSelectedCurrency(
+            string currency,
+            int lions,
+            int dragons,
+            int crowns,
+            int gold
+        )
+        {
+            var result = ExecuteLine($"player GIVE Money {currency} 25");
+            Assert.False(result.IsError);
+            Assert.Contains($"Added 25 {currency.ToLowerInvariant()}", result.Text);
+            Assert.Equal(new[] { lions, dragons, crowns, gold }, world.PlayerBalances);
+        }
+
+        [Theory]
+        [InlineData("player give")]
+        [InlineData("player give gold lions 1")]
+        [InlineData("player give money silver 1")]
+        [InlineData("player give money lions")]
+        [InlineData("player give money lions 5 extra")]
+        [InlineData("player give money lions 0")]
+        [InlineData("player give money lions -1")]
+        [InlineData("player give money lions 1.5")]
+        [InlineData("player give money lions 2147483648")]
+        public void RejectsInvalidMoneyCommands(string command)
+        {
+            var result = ExecuteLine(command);
+            Assert.True(result.IsError);
+            Assert.StartsWith("Usage: player give money", result.Text);
+            Assert.Equal(new[] { 10, 20, 30, 40 }, world.PlayerBalances);
+        }
+
+        [Fact]
+        public void PreventsBalanceOverflow()
+        {
+            Assert.False(ExecuteLine("player give money lions 2147483637").IsError);
+            Assert.True(ExecuteLine("player give money lions 1").IsError);
+            Assert.Equal(int.MaxValue, world.PlayerBalances[0]);
+        }
+
+        [Fact]
+        public void RequiresLoadedWorldAndAvailableBalance()
+        {
+            const string command = "player give money crowns 10";
+            world.IsLoaded = false;
+            Assert.True(ExecuteLine(command).IsError);
+            Assert.Equal(30, world.PlayerBalances[2]);
+            world.IsLoaded = true;
+            world.PlayerBalances = null;
+            Assert.True(ExecuteLine(command).IsError);
+            world.PlayerBalances = new int[2];
+            Assert.True(ExecuteLine(command).IsError);
+        }
+
         private void StartLoading()
         {
             Assert.Equal(Started, Execute(Command));

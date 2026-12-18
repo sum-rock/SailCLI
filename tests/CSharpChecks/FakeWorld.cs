@@ -10,6 +10,7 @@ namespace SailCLI.Tests
         public readonly string[] Names = { null, "West Bay", null, "Reef" };
         public readonly List<float> Attempts = new List<float>();
         public bool IsLoaded { get; set; } = true;
+        public int[] PlayerBalances { get; set; } = new[] { 10, 20, 30, 40 };
         public float Now { get; set; } = 50f;
         public int IslandCount => Names.Length;
 
