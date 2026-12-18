@@ -1,7 +1,7 @@
-// Waits for the destination, tries standing positions and restores the island's visibility.
+// Waits for island scenery, runs the command's arrival step and restores visibility.
 using System;
 
-namespace SailCLI
+namespace SailCLI.Util
 {
     internal enum Placement
     {
@@ -24,51 +24,68 @@ namespace SailCLI
         }
     }
 
-    internal interface ITradeOffice
+    internal interface IIslandDestination
     {
         bool CanMove { get; }
         bool IsReady { get; }
         float Distance { get; }
         IslandDistances Distances { get; set; }
+    }
+
+    internal interface IShipyardDestination : IIslandDestination
+    {
+        string Prepare();
+        void Apply();
+        bool ResetSafeState();
+        void Restore();
+    }
+
+    internal interface ITradeOffice : IIslandDestination
+    {
         Placement TryPlace(float distance);
     }
 
-    internal sealed class IslandMove : IDisposable
+    internal abstract class IslandMove : IDisposable
     {
-        private readonly string name;
-        private readonly ITradeOffice office;
+        protected readonly string name;
+        private readonly IIslandDestination destination;
         private readonly float deadline;
         private IslandDistances original;
         private bool loading;
         private int readyFrames;
 
-        public IslandMove(string name, ITradeOffice office, float now)
+        protected abstract string Location { get; }
+        protected abstract string Unavailable { get; }
+        protected abstract string Arrive();
+        public string StartMessage => $"Locating the {Location} on {name}...";
+
+        protected IslandMove(string name, IIslandDestination destination, float now)
         {
             this.name = name;
-            this.office = office;
+            this.destination = destination;
             deadline = now + 30f;
         }
 
         public void Dispose()
         {
             if (loading)
-                office.Distances = original;
+                destination.Distances = original;
         }
 
         public string Update(float now)
         {
-            if (!office.CanMove)
-                return "Cannot move the player right now.";
+            if (!destination.CanMove)
+                return Unavailable;
             if (now >= deadline)
-                return $"Timed out loading the trade office on {name}.";
+                return $"Timed out loading the {Location} on {name}.";
 
             if (!loading)
             {
                 // Let IslandHorizon own scene loading, cooldowns and unloading.
-                float distance = office.Distance + 1000f;
-                original = office.Distances;
+                float distance = destination.Distance + 1000f;
+                original = destination.Distances;
                 loading = true;
-                office.Distances = new IslandDistances(
+                destination.Distances = new IslandDistances(
                     load: Math.Max(distance, original.Load),
                     emerged: Math.Max(distance, original.Emerged),
                     sunk: Math.Max(distance, original.Sunk)
@@ -76,7 +93,7 @@ namespace SailCLI
                 return null;
             }
 
-            if (!office.IsReady)
+            if (!destination.IsReady)
             {
                 readyFrames = 0;
                 return null;
@@ -86,17 +103,7 @@ namespace SailCLI
             if (++readyFrames < 3)
                 return null;
 
-            foreach (float distance in new[] { 2f, 2.5f, 1.5f, 3f })
-            {
-                switch (office.TryPlace(distance))
-                {
-                    case Placement.Moved:
-                        return $"Moved to the trade office on {name}.";
-                    case Placement.CannotDisembark:
-                        return "Could not disembark. Leave the boat and try again.";
-                }
-            }
-            return $"No clear standing space in front of the trade office on {name}.";
+            return Arrive();
         }
     }
 }

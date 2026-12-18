@@ -1,10 +1,11 @@
 // Supplies a sparse island registry, a controllable clock and one simulated trade office.
 using System;
 using System.Collections.Generic;
+using SailCLI.Util;
 
 namespace SailCLI.Tests
 {
-    internal sealed class FakeWorld : IPlayerWorld, ITradeOffice
+    internal sealed class FakeWorld : IGameWorld, ITradeOffice
     {
         public readonly string[] Names = { null, "West Bay", null, "Reef" };
         public readonly List<float> Attempts = new List<float>();
@@ -15,6 +16,24 @@ namespace SailCLI.Tests
         public string IslandName(int index) => Names[index];
 
         public bool IslandAvailable { get; set; } = true;
+
+        public FakeShipyard Yard { get; } = new();
+        public bool Aboard { get; set; } = true;
+        public int? BoardingTarget { get; private set; }
+        public int? ShipyardIsland { get; private set; }
+
+        public string MoveToBoat(int index)
+        {
+            BoardingTarget = index;
+            return index == 42 ? "Moved to boat 42." : "Unknown boat ID.";
+        }
+
+        public string PrepareShipyardMove(int index, out IShipyardDestination destination)
+        {
+            ShipyardIsland = index;
+            destination = Yard;
+            return Aboard ? null : "Board a boat first.";
+        }
 
         public bool TryGetIsland(int index, out ITradeOffice office)
         {

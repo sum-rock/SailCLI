@@ -1,0 +1,26 @@
+// Routes boat commands to their private handlers.
+using System;
+using System.Collections.Generic;
+using SailCLI.Util;
+
+namespace SailCLI.Boat
+{
+    internal static partial class BoatCommand
+    {
+        public static void AddHelp(List<ConsoleLine> lines)
+        {
+            lines.Add(
+                "boat moveto shipyard <island index>    Move your current boat to a shipyard."
+            );
+        }
+
+        public static string Execute(string[] args, Movement movement)
+        {
+            if (movement.Pending)
+                return "A move is already in progress.";
+            if (args.Length >= 2 && args[1].Equals("moveto", StringComparison.OrdinalIgnoreCase))
+                return MoveTo.Execute(args, movement);
+            return MoveTo.Usage;
+        }
+    }
+}

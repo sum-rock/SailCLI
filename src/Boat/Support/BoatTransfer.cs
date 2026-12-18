@@ -1,0 +1,196 @@
+// Moves the hull and its attached bodies together between physics steps.
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SailCLI.Boat
+{
+    internal sealed class BoatTransfer
+    {
+        private readonly List<BodyState> bodies = new List<BodyState>();
+
+        private readonly struct BodyState
+        {
+            public readonly Rigidbody Body;
+            public readonly RigidbodySafetyMonitor Monitor;
+            public readonly Vector3 Position;
+            public readonly Quaternion Rotation;
+            public readonly Vector3 Velocity;
+            public readonly Vector3 AngularVelocity;
+            public readonly bool Sleeping;
+            public readonly Vector3 Target;
+            public readonly Quaternion Heading;
+
+            public BodyState(Rigidbody body, Vector3 origin, Vector3 target, Quaternion delta)
+            {
+                Body = body;
+                Monitor = body.GetComponent<RigidbodySafetyMonitor>();
+                Position = body.position;
+                Rotation = body.rotation;
+                Velocity = body.velocity;
+                AngularVelocity = body.angularVelocity;
+                Sleeping = body.IsSleeping();
+                Target = target + delta * (Position - origin);
+                Heading = delta * Rotation;
+            }
+
+            public bool Valid()
+            {
+                return Finite(Position)
+                    && Finite(Target)
+                    && ValidRotation(Rotation)
+                    && ValidRotation(Heading)
+                    && BoatSafety.ValidMotion(
+                        speed: Velocity.magnitude,
+                        angularSpeed: AngularVelocity.magnitude,
+                        maxSpeed: Monitor ? Monitor.maxVelocity : float.MaxValue,
+                        maxAngularSpeed: Monitor ? Monitor.maxAngularVelocity : float.MaxValue
+                    );
+            }
+
+            public void Set(bool restore)
+            {
+                var position = restore ? Position : Target;
+                var rotation = restore ? Rotation : Heading;
+                Body.transform.SetPositionAndRotation(position, rotation);
+                Body.position = position;
+                Body.rotation = rotation;
+                if (Body.isKinematic)
+                    return;
+                Body.velocity = restore ? Velocity : Vector3.zero;
+                Body.angularVelocity = restore ? AngularVelocity : Vector3.zero;
+                if (restore && Sleeping)
+                    Body.Sleep();
+                else
+                    Body.WakeUp();
+            }
+        }
+
+        public string Prepare(BoatRefs boat, Transform release)
+        {
+            var hull = boat.GetComponent<Rigidbody>();
+            var damage = boat.GetComponent<BoatDamage>();
+            var localItems = boat.GetComponent<BoatLocalItems>();
+            var physics = boat.GetComponent<BoatPhysicsSwitcher>();
+            if (
+                !hull
+                || hull.isKinematic
+                || Time.timeScale <= 0f
+                || GameState.waitingForShift
+                || GameState.justStarted
+                || GameState.loadingBoatLocalItems
+                || (damage && damage.sunk)
+                || (physics && physics.paused)
+                || (localItems && !localItems.SafeToEnableBoatPhysics())
+            )
+                return "Boat physics are not ready. Wait for the boat to be active and afloat.";
+
+            var ropes = boat.GetComponent<BoatMooringRopes>();
+            var anchor = ropes ? ropes.GetAnchorController() : null;
+            if (ropes && (ropes.AnyRopeMoored() || (anchor && anchor.currentLength > 0f)))
+                return "Unmoor the boat and raise the anchor before moving it.";
+
+            if (
+                !Finite(release.position)
+                || !ValidRotation(release.rotation)
+                || !ValidRotation(hull.rotation)
+            )
+                return "Invalid boat or shipyard position.";
+
+            var delta = release.rotation * Quaternion.Inverse(hull.rotation);
+            var attached = new List<Rigidbody>(boat.GetComponentsInChildren<Rigidbody>());
+            // Anchors can be parented outside the hull while still joined to it.
+            if (anchor && anchor.joint)
+            {
+                var body = anchor.joint.GetComponent<Rigidbody>();
+                if (body && !attached.Contains(body))
+                    attached.Add(body);
+            }
+            foreach (var body in attached)
+            {
+                var shifting = body.GetComponent<ShiftingRigidbody>();
+                if (shifting && shifting.IsShifting())
+                    return "The world is shifting. Try again when it settles.";
+                var state = new BodyState(body, hull.position, release.position, delta);
+                if (!state.Valid())
+                    return "Unsafe boat position, rotation or velocity. Move cancelled.";
+                bodies.Add(state);
+            }
+
+            if (!Clear(boat, release))
+                return "The shipyard release point is obstructed.";
+            return null;
+        }
+
+        private static bool Clear(BoatRefs boat, Transform release)
+        {
+            var hull = boat.GetComponent<CapsuleCollider>();
+            if (!hull)
+                return false;
+            var scale = boat.transform.lossyScale;
+            var center = release.position + release.rotation * Vector3.Scale(hull.center, scale);
+            var axis =
+                hull.direction == 0 ? Vector3.right
+                : hull.direction == 1 ? Vector3.up
+                : Vector3.forward;
+            var radius = Mathf.Max(
+                0.5f,
+                hull.radius
+                    * Mathf.Max(scale[(hull.direction + 1) % 3], scale[(hull.direction + 2) % 3])
+            );
+            var offset =
+                release.rotation
+                * axis
+                * Mathf.Max(0f, hull.height * scale[hull.direction] / 2f - radius);
+            foreach (
+                var collider in Physics.OverlapCapsule(
+                    center - offset,
+                    center + offset,
+                    radius,
+                    Physics.AllLayers,
+                    QueryTriggerInteraction.Ignore
+                )
+            )
+            {
+                if (
+                    !collider.transform.IsChildOf(boat.transform)
+                    && !Physics.GetIgnoreLayerCollision(
+                        hull.gameObject.layer,
+                        collider.gameObject.layer
+                    )
+                )
+                    return false;
+            }
+            return true;
+        }
+
+        public void Apply() => SetBodies(restore: false);
+
+        public void Restore() => SetBodies(restore: true);
+
+        private void SetBodies(bool restore)
+        {
+            foreach (var state in bodies)
+                state.Set(restore);
+            Physics.SyncTransforms();
+        }
+
+        // Refresh the monitors before another physics step compares the move with the old pose.
+        public bool ResetSafeState()
+        {
+            bool valid = true;
+            foreach (var state in bodies)
+            {
+                if (state.Monitor && !state.Body.isKinematic)
+                    valid &= state.Monitor.ResetSafeState();
+            }
+            return valid;
+        }
+
+        private static bool Finite(Vector3 value) => value.sqrMagnitude < float.PositiveInfinity;
+
+        private static bool ValidRotation(Quaternion value)
+        {
+            return BoatSafety.ValidRotation(Quaternion.Dot(value, value));
+        }
+    }
+}

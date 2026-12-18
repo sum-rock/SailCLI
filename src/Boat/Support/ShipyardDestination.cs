@@ -1,0 +1,62 @@
+// Finds the island's ship release point and rechecks the original boat before moving.
+using SailCLI.Util;
+using UnityEngine;
+
+namespace SailCLI.Boat
+{
+    internal sealed class ShipyardDestination : IslandDestination, IShipyardDestination
+    {
+        private readonly BoatRefs boat;
+        private BoatTransfer transfer;
+
+        public ShipyardDestination(IslandHorizon horizon, BoatRefs boat)
+            : base(horizon)
+        {
+            this.boat = boat;
+        }
+
+        public override bool CanMove =>
+            base.CanMove
+            && boat
+            && GameState.currentBoat
+            && GameState.currentBoat.GetComponentInParent<BoatRefs>() == boat;
+
+        public string Prepare()
+        {
+            Shipyard yard = null;
+            foreach (var candidate in Resources.FindObjectsOfTypeAll<Shipyard>())
+            {
+                if (
+                    !candidate
+                    || !candidate.gameObject.scene.isLoaded
+                    || !candidate.gameObject.activeInHierarchy
+                )
+                    continue;
+                if (ShipyardIndex.IslandOf(candidate) != horizon.islandIndex)
+                    continue;
+                if (yard)
+                    return $"Multiple shipyards found on {horizon.name}.";
+                yard = candidate;
+            }
+
+            if (!yard)
+                return $"Island \"{horizon.name}\" has no shipyard.";
+            if (
+                !yard.shipReleasePosition
+                || yard.GetCurrentBoat()
+                || yard.GetBoatsInTriggerCount() > 0
+            )
+                return "The shipyard is occupied or unavailable.";
+
+            Physics.SyncTransforms();
+            transfer = new BoatTransfer();
+            return transfer.Prepare(boat, yard.shipReleasePosition);
+        }
+
+        public void Apply() => transfer.Apply();
+
+        public bool ResetSafeState() => transfer.ResetSafeState();
+
+        public void Restore() => transfer.Restore();
+    }
+}

@@ -1,6 +1,10 @@
 // Edits the current command and manages scrollable terminal output.
 using System;
 using System.Collections.Generic;
+using SailCLI.Boat;
+using SailCLI.Player;
+using SailCLI.Util;
+using SailCLI.World;
 
 namespace SailCLI
 {
@@ -10,7 +14,7 @@ namespace SailCLI
 
         private const int HistoryLimit = 512;
         private readonly List<ConsoleLine> lines = new List<ConsoleLine>();
-        private readonly PlayerCommands player = new PlayerCommands(world: new SailwindWorld());
+        private readonly Movement movement = new Movement(world: new SailwindWorld());
         private int firstLine;
         private int visibleLines = OutputLines;
         public string ScrollPosition { get; private set; } = "";
@@ -76,21 +80,21 @@ namespace SailCLI
             }
         }
 
-        public void CancelMove() => player.Cancel();
+        public void CancelMove() => movement.Cancel();
 
         public void UpdateMove()
         {
             string result;
             try
             {
-                result = player.Update();
+                result = movement.Update();
                 if (result == null)
                     return;
             }
             catch (Exception error)
             {
                 UnityEngine.Debug.LogException(error);
-                result = "Could not move the player to the trade office.";
+                result = "Could not complete the move.";
             }
 
             lines.Add(result);
@@ -112,21 +116,22 @@ namespace SailCLI
             {
                 lines.Add("Welcome to " + PluginInfo.Name + ", the command console for Sailwind.");
                 lines.Add("help    Show this introduction and the available commands.");
-                lines.Add(
-                    "player moveto island <index>    Move to the trade office by island index."
-                );
-                lines.Add("world list boats    List boat scene indexes and names.");
-                lines.Add("world list islands    List islands and mark trade offices with x.");
-                lines.Add("world list shipyards    List loaded shipyards and session IDs.");
+                PlayerCommand.AddHelp(lines);
+                BoatCommand.AddHelp(lines);
+                WorldCommand.AddHelp(lines);
                 lines.Add("Press ~ to close or reopen the console.");
             }
             else if (args[0].Equals("player", StringComparison.OrdinalIgnoreCase))
             {
-                lines.Add(player.Execute(command: command));
+                lines.Add(PlayerCommand.Execute(args: args, movement: movement));
+            }
+            else if (args[0].Equals("boat", StringComparison.OrdinalIgnoreCase))
+            {
+                lines.Add(BoatCommand.Execute(args: args, movement: movement));
             }
             else if (args[0].Equals("world", StringComparison.OrdinalIgnoreCase))
             {
-                WorldCommands.Execute(args: args, output: lines);
+                WorldCommand.Execute(args: args, output: lines);
             }
             else
             {

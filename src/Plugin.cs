@@ -1,6 +1,8 @@
 // Captures keyboard input for the console and draws it over Sailwind.
 using BepInEx;
+using SailCLI.Util;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace SailCLI
 {
@@ -14,7 +16,13 @@ namespace SailCLI
         private int scrollDirection;
         private float nextScrollTime;
 
-        private void OnDisable() => session.CancelMove();
+        private void OnEnable() => SceneManager.sceneLoaded += ShipyardIndex.SceneLoaded;
+
+        private void OnDisable()
+        {
+            SceneManager.sceneLoaded -= ShipyardIndex.SceneLoaded;
+            session.CancelMove();
+        }
 
         private void Update()
         {
@@ -72,7 +80,9 @@ namespace SailCLI
                 {
                     float remaining = row.width - idWidth;
                     float nameWidth =
-                        line.ThirdColumn == null ? remaining : Mathf.Min(420f, remaining * 0.55f);
+                        line.ThirdColumn == null ? remaining
+                        : line.FourthColumn == null ? Mathf.Min(420f, remaining * 0.55f)
+                        : Mathf.Min(420f, Mathf.Max(remaining * 0.4f, remaining - 260f));
                     GUI.Label(new Rect(row.x, row.y, idWidth, row.height), line.Text, textStyle);
                     GUI.Label(
                         new Rect(row.x + idWidth, row.y, nameWidth, row.height),
@@ -80,16 +90,23 @@ namespace SailCLI
                         textStyle
                     );
                     if (line.ThirdColumn != null)
+                    {
+                        float x = row.x + idWidth + nameWidth;
+                        float width = remaining - nameWidth;
+                        float thirdWidth =
+                            line.FourthColumn == null ? width : Mathf.Min(160f, width * 0.57f);
                         GUI.Label(
-                            new Rect(
-                                row.x + idWidth + nameWidth,
-                                row.y,
-                                remaining - nameWidth,
-                                row.height
-                            ),
+                            new Rect(x, row.y, thirdWidth, row.height),
                             line.ThirdColumn,
                             textStyle
                         );
+                        if (line.FourthColumn != null)
+                            GUI.Label(
+                                new Rect(x + thirdWidth, row.y, width - thirdWidth, row.height),
+                                line.FourthColumn,
+                                textStyle
+                            );
+                    }
                 }
                 row.y += row.height;
             }
