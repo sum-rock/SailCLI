@@ -1,6 +1,9 @@
 // Captures keyboard input for the console and draws it over Sailwind.
 using BepInEx;
+using SailCLI.Util;
+using SailCLI.World;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace SailCLI
 {
@@ -11,11 +14,29 @@ namespace SailCLI
         private readonly ConsoleSession session = new ConsoleSession();
         private bool isOpen;
         private GUIStyle textStyle;
+        private HelpTable helpTable;
         private int scrollDirection;
         private float nextScrollTime;
 
+        private void OnEnable() => SceneManager.sceneLoaded += SceneLoaded;
+
+        private static void SceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Single)
+                WeatherOverride.Reset();
+            ShipyardIndex.SceneLoaded(scene, mode);
+        }
+
+        private void OnDisable()
+        {
+            SceneManager.sceneLoaded -= SceneLoaded;
+            WeatherOverride.Reset();
+            session.CancelMove();
+        }
+
         private void Update()
         {
+            session.UpdateMove();
             if (Input.GetKeyDown(KeyCode.BackQuote))
             {
                 isOpen = !isOpen;
@@ -54,13 +75,24 @@ namespace SailCLI
             for (int i = 0; i < session.Output.Count; i++)
             {
                 var line = session.Output[i];
+                if (line.Help != HelpRow.None)
+                {
+                    if (helpTable == null)
+                        helpTable = new HelpTable(textStyle);
+                    helpTable.Draw(row, line);
+                    row.y += row.height;
+                    continue;
+                }
                 if (line.IsHeader)
                 {
                     GUI.color = new Color(0f, 0.85f, 1f, 0.15f);
                     GUI.DrawTexture(row, Texture2D.whiteTexture);
                 }
 
-                GUI.color = line.IsHeader ? Color.cyan : Color.white;
+                GUI.color =
+                    line.IsError ? Color.red
+                    : line.IsHeader ? Color.cyan
+                    : Color.white;
                 if (line.Name == null)
                 {
                     GUI.Label(row, line.Text, textStyle);
@@ -69,24 +101,33 @@ namespace SailCLI
                 {
                     float remaining = row.width - idWidth;
                     float nameWidth =
-                        line.Scene == null ? remaining : Mathf.Min(420f, remaining * 0.55f);
+                        line.ThirdColumn == null ? remaining
+                        : line.FourthColumn == null ? Mathf.Min(420f, remaining * 0.55f)
+                        : Mathf.Min(420f, Mathf.Max(remaining * 0.4f, remaining - 260f));
                     GUI.Label(new Rect(row.x, row.y, idWidth, row.height), line.Text, textStyle);
                     GUI.Label(
                         new Rect(row.x + idWidth, row.y, nameWidth, row.height),
                         line.Name,
                         textStyle
                     );
-                    if (line.Scene != null)
+                    if (line.ThirdColumn != null)
+                    {
+                        float x = row.x + idWidth + nameWidth;
+                        float width = remaining - nameWidth;
+                        float thirdWidth =
+                            line.FourthColumn == null ? width : Mathf.Min(160f, width * 0.57f);
                         GUI.Label(
-                            new Rect(
-                                row.x + idWidth + nameWidth,
-                                row.y,
-                                remaining - nameWidth,
-                                row.height
-                            ),
-                            line.Scene,
+                            new Rect(x, row.y, thirdWidth, row.height),
+                            line.ThirdColumn,
                             textStyle
                         );
+                        if (line.FourthColumn != null)
+                            GUI.Label(
+                                new Rect(x + thirdWidth, row.y, width - thirdWidth, row.height),
+                                line.FourthColumn,
+                                textStyle
+                            );
+                    }
                 }
                 row.y += row.height;
             }

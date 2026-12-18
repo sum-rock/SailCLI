@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Util/ConsoleLine.cs" />
+    <Compile Include="../../src/Util/IslandMove.cs" />
+    <Compile Include="../../src/Util/Movement.cs" />
+    <Compile Include="../../src/World/Support/IslandList.cs" />
+    <Compile Include="../../src/World/Commands/SetTime.cs" />
+    <Compile Include="../../src/World/Commands/SetWeather.cs" />
+    <Compile Include="../../src/World/Commands/SetWindDirection.cs" />
+    <Compile Include="../../src/Player/PlayerCommand.cs" />
+    <Compile Include="../../src/Player/Commands/MoveTo.cs" />
+    <Compile Include="../../src/Player/Commands/SetStatus.cs" />
+    <Compile Include="../../src/Player/Commands/GiveMoney.cs" />
+    <Compile Include="../../src/Player/Commands/GiveRep.cs" />
+    <Compile Include="../../src/Util/OriginShift.cs" />
+    <Compile Include="../../src/Boat/BoatCommand.cs" />
+    <Compile Include="../../src/Boat/Commands/MoveTo.cs" />
+    <Compile Include="../../src/Boat/Commands/Sails.cs" />
+    <Compile Include="../../src/Boat/Support/BoatSafety.cs" />
+  </ItemGroup>
+</Project>

@@ -1,38 +1,20 @@
 // Edits the current command and manages scrollable terminal output.
 using System;
 using System.Collections.Generic;
+using SailCLI.Boat;
+using SailCLI.Player;
+using SailCLI.Util;
+using SailCLI.World;
 
 namespace SailCLI
 {
-    internal readonly struct ConsoleLine
-    {
-        public readonly string Text;
-        public readonly string Name;
-        public readonly string Scene;
-        public readonly bool IsHeader;
-
-        public ConsoleLine(
-            string text,
-            string name = null,
-            string scene = null,
-            bool isHeader = false
-        )
-        {
-            Text = text;
-            Name = name;
-            Scene = scene;
-            IsHeader = isHeader;
-        }
-
-        public static implicit operator ConsoleLine(string text) => new ConsoleLine(text: text);
-    }
-
     internal sealed class ConsoleSession
     {
         public const int OutputLines = 18;
 
         private const int HistoryLimit = 512;
         private readonly List<ConsoleLine> lines = new List<ConsoleLine>();
+        private readonly Movement movement = new Movement(world: new SailwindWorld());
         private int firstLine;
         private int visibleLines = OutputLines;
         public string ScrollPosition { get; private set; } = "";
@@ -98,6 +80,28 @@ namespace SailCLI
             }
         }
 
+        public void CancelMove() => movement.Cancel();
+
+        public void UpdateMove()
+        {
+            ConsoleLine? result;
+            try
+            {
+                result = movement.Update();
+                if (result == null)
+                    return;
+            }
+            catch (Exception error)
+            {
+                UnityEngine.Debug.LogException(error);
+                result = ConsoleLine.Error("Could not complete the move.");
+            }
+
+            lines.Add(result.Value);
+            firstLine = Math.Max(0, lines.Count - visibleLines);
+            RefreshOutput();
+        }
+
         private void Submit()
         {
             string command = InputLine.Trim();
@@ -110,20 +114,42 @@ namespace SailCLI
             lines.Add("> " + command);
             if (command.Equals("help", StringComparison.OrdinalIgnoreCase))
             {
-                lines.Add("Welcome to " + PluginInfo.Name + ", the command console for Sailwind.");
-                lines.Add("help    Show this introduction and the available commands.");
-                lines.Add("world list boats    List boat scene indexes and names.");
-                lines.Add("world list islands    List island indexes and names.");
-                lines.Add("world list shipyards    List loaded shipyards and session IDs.");
-                lines.Add("Press ~ to close or reopen the console.");
+                lines.Add(new ConsoleLine("", help: HelpRow.Top));
+                lines.Add(
+                    new ConsoleLine(
+                        $"~ ~ ~    Welcome to {PluginInfo.Name}    /    Sailwind command console    ~ ~ ~",
+                        help: HelpRow.Welcome
+                    )
+                );
+                lines.Add(new ConsoleLine("[ COMMAND ]", "[ DESCRIPTION ]", help: HelpRow.Columns));
+                lines.Add(ConsoleLine.Command("help", "Show this command guide."));
+                PlayerCommand.AddHelp(lines);
+                BoatCommand.AddHelp(lines);
+                WorldCommand.AddHelp(lines);
+                lines.Add(
+                    new ConsoleLine(
+                        "<required>     [optional]     |     Up/Down  scroll     |     ~  toggle console",
+                        help: HelpRow.Bottom
+                    )
+                );
+            }
+            else if (args[0].Equals("player", StringComparison.OrdinalIgnoreCase))
+            {
+                lines.Add(PlayerCommand.Execute(args: args, movement: movement));
+            }
+            else if (args[0].Equals("boat", StringComparison.OrdinalIgnoreCase))
+            {
+                lines.Add(BoatCommand.Execute(args: args, movement: movement));
             }
             else if (args[0].Equals("world", StringComparison.OrdinalIgnoreCase))
             {
-                WorldCommands.Execute(args: args, output: lines);
+                WorldCommand.Execute(args: args, output: lines);
             }
             else
             {
-                lines.Add("Unknown command. Type help to see available commands.");
+                lines.Add(
+                    ConsoleLine.Error("Unknown command. Type help to see available commands.")
+                );
             }
 
             // Keep the full latest result even if a single list exceeds the history limit.

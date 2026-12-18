@@ -1,0 +1,186 @@
+// Provides access to the world clock, player data, boats and island destinations.
+using SailCLI.Boat;
+using SailCLI.Player;
+using SailCLI.World;
+
+namespace SailCLI.Util
+{
+    internal sealed class SailwindWorld : IGameWorld
+    {
+        public bool IsLoaded => GameState.playing && !GameState.currentlyLoading;
+        public int[] PlayerBalances => PlayerGold.currency;
+
+        public bool TrySetWeather(WeatherMode mode) => WeatherOverride.TrySet(mode);
+
+        public ConsoleLine SetWindDirection(int bearing)
+        {
+            if (
+                !Wind.instance
+                || !Wind.instance.isActiveAndEnabled
+                || !Weather.instance
+                || !Weather.instance.currentRegion
+                || !FloatingOriginManager.instance
+                || !Refs.observerMirror
+            )
+                return ConsoleLine.Error("Wind is unavailable.");
+
+            var velocity = UnityEngine.Vector3.zero;
+            if (GameState.currentBoat)
+            {
+                var hull = GameState.currentBoat.GetComponentInParent<UnityEngine.Rigidbody>();
+                if (!hull)
+                    return ConsoleLine.Error("Cannot determine the current boat's velocity.");
+                velocity = hull.velocity;
+            }
+
+            var wind = Wind.currentWind;
+            var target = WorldCommand.SetWindDirection.WorldWind(
+                bearing: bearing,
+                windEast: wind.x,
+                windNorth: wind.z,
+                boatEast: velocity.x,
+                boatNorth: velocity.z
+            );
+            if (!target.HasValue)
+                return ConsoleLine.Error("There is no apparent wind to redirect.");
+
+            Wind.instance.ForceNewWind(
+                new UnityEngine.Vector3(target.Value.East, wind.y, target.Value.North)
+            );
+            return $"Set apparent wind from {bearing}°.";
+        }
+
+        public bool TrySetGlobalHour(int hour)
+        {
+            if (!Sun.sun)
+                return false;
+            Sun.sun.globalTime = hour;
+            return true;
+        }
+
+        public int? GetReputation(int region)
+        {
+            var values = PlayerReputation.GetSaveData();
+            return values != null && region < values.Length ? values[region] : (int?)null;
+        }
+
+        public void AddReputation(int region, int amount) =>
+            PlayerReputation.ChangeReputation(amount, (PortRegion)region);
+
+        public float Now => UnityEngine.Time.realtimeSinceStartup;
+        public int IslandCount => Refs.islands?.Length ?? 0;
+
+        public string IslandName(int index) =>
+            Refs.islands[index] ? Refs.islands[index].name : null;
+
+        public void SetPlayerStatus(int? hunger, int? sleep, int? thirst)
+        {
+            if (hunger.HasValue)
+                PlayerNeeds.food = hunger.Value;
+            if (sleep.HasValue)
+                PlayerNeeds.sleep = sleep.Value;
+            if (thirst.HasValue)
+                PlayerNeeds.water = thirst.Value;
+        }
+
+        public ConsoleLine MoveToBoat(int index)
+        {
+            if (
+                !PlayerPlacement.Available
+                || GameState.waitingForShift
+                || FloatingOriginManager.ShiftingThisFrame
+            )
+                return ConsoleLine.Error("Cannot move the player right now.");
+
+            string error = FindBoat(index, out var boat);
+            return error == null ? BoatBoarding.Board(boat, index) : ConsoleLine.Error(error);
+        }
+
+        private static string FindBoat(int index, out BoatRefs boat)
+        {
+            boat = null;
+            var objects = SaveLoadManager.instance
+                ? SaveLoadManager.instance.GetCurrentObjects()
+                : null;
+            if (objects == null)
+                return "Boat list is unavailable.";
+            foreach (var obj in objects)
+            {
+                if (!obj || obj.sceneIndex != index)
+                    continue;
+                boat = obj.GetComponent<BoatRefs>();
+                if (boat)
+                    return null;
+            }
+            return $"Unknown boat ID {index}. See world list boats.";
+        }
+
+        public ConsoleLine SetSails(bool unfurl)
+        {
+            var boat = GameState.currentBoat
+                ? GameState.currentBoat.GetComponentInParent<BoatRefs>()
+                : null;
+            if (!boat)
+                return ConsoleLine.Error("Board a boat before adjusting its sails.");
+
+            var sails = new BoatCommand.Sails(unfurl);
+            foreach (var reef in boat.GetComponentsInChildren<RopeControllerSailReef>())
+            {
+                var sail = reef.sail;
+                if (sail && sail.IsInstalled() && sail.GetComponentInParent<BoatRefs>() == boat)
+                    sails.Apply(ref reef.currentLength, reef.reverseReefing);
+            }
+            return sails.Result();
+        }
+
+        public string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination)
+        {
+            destination = null;
+            BoatRefs boat;
+            if (boatId.HasValue)
+            {
+                string error = FindBoat(boatId.Value, out boat);
+                if (error != null)
+                    return error;
+            }
+            else
+            {
+                if (!GameState.currentBoat)
+                    return "Board a boat before moving it.";
+                boat = GameState.currentBoat.GetComponentInParent<BoatRefs>();
+            }
+            if (!boat || !PlayerPlacement.Available)
+                return "Cannot move the boat right now.";
+            var horizon = Refs.islands[index].GetComponent<IslandHorizon>();
+            if (!horizon)
+                return $"Cannot load island {index}.";
+            destination = new BoatDestination(horizon, boat);
+            return null;
+        }
+
+        public static bool IsIslandPort(Port port, IslandHorizon horizon) =>
+            port
+            && (
+                port.transform.IsChildOf(horizon.transform)
+                || (horizon.economy && port.island == horizon.economy)
+            );
+
+        public bool TryGetIsland(int index, out ITradeOffice office)
+        {
+            office = null;
+            var island = Refs.islands[index];
+            var horizon = island.GetComponent<IslandHorizon>();
+            if (!horizon || Port.ports == null)
+                return false;
+            foreach (var port in Port.ports)
+            {
+                if (IsIslandPort(port, horizon) && port.GetComponent<IslandMissionOffice>())
+                {
+                    office = new TradeOffice(horizon: horizon, port: port);
+                    break;
+                }
+            }
+            return true;
+        }
+    }
+}

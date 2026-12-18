@@ -1,0 +1,122 @@
+// Supplies a sparse island registry, a controllable clock and one simulated trade office.
+using System;
+using System.Collections.Generic;
+using SailCLI.Boat;
+using SailCLI.Util;
+using SailCLI.World;
+
+namespace SailCLI.Tests
+{
+    internal sealed class FakeWorld : IGameWorld, ITradeOffice
+    {
+        public readonly string[] Names = { null, "West Bay", null, "Reef" };
+        public readonly List<float> Attempts = new List<float>();
+        public bool IsLoaded { get; set; } = true;
+        public bool ClockAvailable { get; set; } = true;
+        public bool WeatherAvailable { get; set; } = true;
+        public WeatherMode Weather { get; private set; }
+        public int? WindBearing { get; private set; }
+
+        public ConsoleLine SetWindDirection(int bearing)
+        {
+            WindBearing = bearing;
+            return $"Set apparent wind from {bearing}°.";
+        }
+
+        public bool TrySetWeather(WeatherMode mode)
+        {
+            if (!WeatherAvailable)
+                return false;
+            Weather = mode;
+            return true;
+        }
+
+        public int? GlobalHour { get; private set; }
+
+        public bool TrySetGlobalHour(int hour)
+        {
+            if (!ClockAvailable)
+                return false;
+            GlobalHour = hour;
+            return true;
+        }
+
+        public int[] PlayerBalances { get; set; } = new[] { 10, 20, 30, 40 };
+        public int[] Reputation { get; set; } = new[] { 10, 20, 30 };
+
+        public int? GetReputation(int region) => Reputation?[region];
+
+        public void AddReputation(int region, int amount) => Reputation[region] += amount;
+
+        public float Now { get; set; } = 50f;
+        public int IslandCount => Names.Length;
+
+        public string IslandName(int index) => Names[index];
+
+        public (int Hunger, int Sleep, int Thirst) Needs { get; private set; } = (10, 20, 30);
+
+        public void SetPlayerStatus(int? hunger, int? sleep, int? thirst)
+        {
+            Needs = (hunger ?? Needs.Hunger, sleep ?? Needs.Sleep, thirst ?? Needs.Thirst);
+        }
+
+        public bool IslandAvailable { get; set; } = true;
+
+        public FakeBoatDestination Destination { get; } = new();
+        public bool Aboard { get; set; } = true;
+        public int? BoardingTarget { get; private set; }
+        public int? SelectedBoat { get; private set; }
+        public int? DestinationIsland { get; private set; }
+
+        public ConsoleLine MoveToBoat(int index)
+        {
+            BoardingTarget = index;
+            return index == 42 ? "Moved to boat 42." : ConsoleLine.Error("Unknown boat ID.");
+        }
+
+        public (float Length, bool Reverse)[] Reefs = Array.Empty<(float, bool)>();
+
+        public ConsoleLine SetSails(bool unfurl)
+        {
+            if (!Aboard)
+                return ConsoleLine.Error("Board a boat first.");
+            var sails = new BoatCommand.Sails(unfurl);
+            foreach (ref var reef in Reefs.AsSpan())
+                sails.Apply(ref reef.Length, reef.Reverse);
+            return sails.Result();
+        }
+
+        public string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination)
+        {
+            destination = null;
+            if (!boatId.HasValue && !Aboard)
+                return "Board a boat first.";
+            if (boatId.HasValue && boatId != 42 && boatId != 77)
+                return "Unknown boat ID.";
+
+            DestinationIsland = index;
+            SelectedBoat = boatId ?? 42;
+            Destination.PlayerAboard = Aboard && SelectedBoat == 42;
+            destination = Destination;
+            return null;
+        }
+
+        public bool TryGetIsland(int index, out ITradeOffice office)
+        {
+            office = IslandAvailable && index == 1 ? this : null;
+            return IslandAvailable;
+        }
+
+        public bool CanMove { get; set; } = true;
+        public bool IsReady { get; set; } = true;
+        public float Distance { get; set; } = 40000f;
+        public IslandDistances Distances { get; set; } = new(1800f, 1000f, 10000f);
+        public Func<float, Placement> Place { get; set; } = _ => Placement.Moved;
+
+        public Placement TryPlace(float distance)
+        {
+            Attempts.Add(distance);
+            return Place(distance);
+        }
+    }
+}

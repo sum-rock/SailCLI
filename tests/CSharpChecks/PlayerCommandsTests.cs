@@ -1,0 +1,387 @@
+// Exercises player commands across simulated frames without loading Sailwind or Unity.
+using System;
+using SailCLI.Player;
+using SailCLI.Util;
+using Xunit;
+
+namespace SailCLI.Tests
+{
+    public sealed class PlayerCommandsTests
+    {
+        private const string Command = "player moveto island 1";
+        private const string Started = "Locating the trade office on West Bay...";
+        private const string Moved = "Moved to the trade office on West Bay.";
+        private readonly FakeWorld world = new();
+        private readonly Movement movement;
+        private readonly IslandDistances original;
+
+        public PlayerCommandsTests()
+        {
+            movement = new Movement(world: world);
+            original = world.Distances;
+        }
+
+        private string Execute(string command) => ExecuteLine(command).Text;
+
+        private ConsoleLine ExecuteLine(string command) =>
+            PlayerCommand.Execute(
+                command.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries),
+                movement
+            );
+
+        [Theory]
+        [InlineData("player set status hunger 75", 75, 20, 30, "Set hunger to 75%.")]
+        [InlineData("player SET Status SLEEP 0", 10, 0, 30, "Set sleep to 0%.")]
+        [InlineData("player set status thirst 50", 10, 20, 50, "Set thirst to 50%.")]
+        [InlineData("player set status all 100", 100, 100, 100, "Set all needs to 100%.")]
+        public void SetsSelectedNeeds(
+            string command,
+            int hunger,
+            int sleep,
+            int thirst,
+            string message
+        )
+        {
+            var result = ExecuteLine(command);
+            Assert.False(result.IsError);
+            Assert.Equal(message, result.Text);
+            Assert.Equal((hunger, sleep, thirst), world.Needs);
+        }
+
+        [Theory]
+        [InlineData("player set")]
+        [InlineData("player set needs all 10")]
+        [InlineData("player set status food 10")]
+        [InlineData("player set status all")]
+        [InlineData("player set status all 50 extra")]
+        [InlineData("player set status all -1")]
+        [InlineData("player set status all 101")]
+        [InlineData("player set status all 1.5")]
+        [InlineData("player set status all 50%")]
+        [InlineData("player set status all 2147483648")]
+        public void RejectsInvalidStatusWithoutChangingNeeds(string command)
+        {
+            var result = ExecuteLine(command);
+            Assert.True(result.IsError);
+            Assert.StartsWith("Usage: player set status", result.Text);
+            Assert.Equal((10, 20, 30), world.Needs);
+        }
+
+        [Fact]
+        public void RequiresLoadedWorldToSetStatus()
+        {
+            world.IsLoaded = false;
+            var result = ExecuteLine("player set status all 100");
+            Assert.True(result.IsError);
+            Assert.StartsWith("Load a world", result.Text);
+            Assert.Equal((10, 20, 30), world.Needs);
+        }
+
+        [Theory]
+        [InlineData("lions", 35, 20, 30, 40)]
+        [InlineData("Dragons", 10, 45, 30, 40)]
+        [InlineData("CROWNS", 10, 20, 55, 40)]
+        [InlineData("gold", 10, 20, 30, 65)]
+        public void AddsMoneyOnlyToSelectedCurrency(
+            string currency,
+            int lions,
+            int dragons,
+            int crowns,
+            int gold
+        )
+        {
+            var result = ExecuteLine($"player GIVE Money {currency} 25");
+            Assert.False(result.IsError);
+            Assert.Contains($"Added 25 {currency.ToLowerInvariant()}", result.Text);
+            Assert.Equal(new[] { lions, dragons, crowns, gold }, world.PlayerBalances);
+        }
+
+        [Theory]
+        [InlineData("player give")]
+        [InlineData("player give gold lions 1")]
+        [InlineData("player give money silver 1")]
+        [InlineData("player give money lions")]
+        [InlineData("player give money lions 5 extra")]
+        [InlineData("player give money lions 0")]
+        [InlineData("player give money lions -1")]
+        [InlineData("player give money lions 1.5")]
+        [InlineData("player give money lions 2147483648")]
+        public void RejectsInvalidMoneyCommands(string command)
+        {
+            var result = ExecuteLine(command);
+            Assert.True(result.IsError);
+            Assert.StartsWith("Usage: player give money", result.Text);
+            Assert.Equal(new[] { 10, 20, 30, 40 }, world.PlayerBalances);
+        }
+
+        [Fact]
+        public void PreventsBalanceOverflow()
+        {
+            Assert.False(ExecuteLine("player give money lions 2147483637").IsError);
+            Assert.True(ExecuteLine("player give money lions 1").IsError);
+            Assert.Equal(int.MaxValue, world.PlayerBalances[0]);
+        }
+
+        [Fact]
+        public void RequiresLoadedWorldAndAvailableBalance()
+        {
+            const string command = "player give money crowns 10";
+            world.IsLoaded = false;
+            Assert.True(ExecuteLine(command).IsError);
+            Assert.Equal(30, world.PlayerBalances[2]);
+            world.IsLoaded = true;
+            world.PlayerBalances = null;
+            Assert.True(ExecuteLine(command).IsError);
+            world.PlayerBalances = new int[2];
+            Assert.True(ExecuteLine(command).IsError);
+        }
+
+        [Theory]
+        [InlineData("alankh", 35, 20, 30)]
+        [InlineData("Emerald", 10, 45, 30)]
+        [InlineData("AESTRIN", 10, 20, 55)]
+        public void AddsReputationOnlyInSelectedRegion(
+            string region,
+            int alankh,
+            int emerald,
+            int aestrin
+        )
+        {
+            var result = ExecuteLine($"player GIVE Rep {region} 25");
+            Assert.False(result.IsError);
+            Assert.Contains($"Added 25 reputation in {region.ToLowerInvariant()}", result.Text);
+            Assert.Equal(new[] { alankh, emerald, aestrin }, world.Reputation);
+        }
+
+        [Theory]
+        [InlineData("player give rep")]
+        [InlineData("player give rep emerald")]
+        [InlineData("player give rep medi 20")]
+        [InlineData("player give rep all 20")]
+        [InlineData("player give rep alankh 1 extra")]
+        [InlineData("player give rep alankh 0")]
+        [InlineData("player give rep alankh -10")]
+        [InlineData("player give rep alankh 1.5")]
+        [InlineData("player give rep alankh 2147483648")]
+        public void RejectsInvalidReputationCommands(string command)
+        {
+            var result = ExecuteLine(command);
+            Assert.True(result.IsError);
+            Assert.StartsWith("Usage: player give rep", result.Text);
+            Assert.Equal(new[] { 10, 20, 30 }, world.Reputation);
+        }
+
+        [Fact]
+        public void LimitsReputationBeforeAddingToAvoidOverflow()
+        {
+            world.Reputation[2] = 999990;
+            Assert.Equal(
+                "Added 9 reputation in aestrin. Total: 999999.",
+                Execute("player give rep aestrin 2147483647")
+            );
+            Assert.Contains("already at the maximum", Execute("player give rep aestrin 1"));
+            Assert.Equal(999999, world.Reputation[2]);
+        }
+
+        [Fact]
+        public void RequiresLoadedWorldAndAvailableReputation()
+        {
+            const string command = "player give rep emerald 100";
+            world.IsLoaded = false;
+            Assert.True(ExecuteLine(command).IsError);
+            Assert.Equal(20, world.Reputation[1]);
+            world.IsLoaded = true;
+            world.Reputation = null;
+            Assert.True(ExecuteLine(command).IsError);
+        }
+
+        private void StartLoading()
+        {
+            Assert.Equal(Started, Execute(Command));
+            Assert.Null(movement.Update());
+            Assert.Equal(new IslandDistances(41000f, 41000f, 41000f), world.Distances);
+        }
+
+        private string Finish()
+        {
+            Assert.Null(movement.Update());
+            Assert.Null(movement.Update());
+            string result = movement.Update()?.Text;
+            Assert.Equal(original, world.Distances);
+            Assert.Null(movement.Update());
+            return result;
+        }
+
+        [Fact]
+        public void DistinguishesPlayerErrorsFromProgress()
+        {
+            Assert.True(ExecuteLine("player moveto island 3").IsError);
+            Assert.False(ExecuteLine(Command).IsError);
+            Assert.True(ExecuteLine(Command).IsError);
+            world.Now += 30;
+            Assert.True(movement.Update()?.IsError);
+        }
+
+        [Theory]
+        [InlineData("PLAYER   MoveTo ISLAND 1")]
+        [InlineData("player moveto island \"1\"")]
+        [InlineData(Command)]
+        public void ResolvesIslandIndex(string command)
+        {
+            Assert.Equal(Started, Execute(command));
+            Assert.Null(movement.Update());
+            Assert.Equal(Moved, Finish());
+            Assert.Equal(new[] { 2f }, world.Attempts);
+        }
+
+        [Theory]
+        [InlineData("player moveto island")]
+        [InlineData("player moveto island \"West Bay\"")]
+        [InlineData("player moveto island Reef")]
+        [InlineData("player moveto island -1")]
+        [InlineData("player moveto island 1.5")]
+        [InlineData("player moveto island 2147483648")]
+        [InlineData("player moveto island \"\"")]
+        [InlineData("player moveto island \"   \"")]
+        [InlineData("player moveto island \"West Bay")]
+        [InlineData("player moveto island West Bay")]
+        [InlineData("player moveto island \"1\" extra")]
+        [InlineData("player moveto boat foo")]
+        public void RejectsMalformedCommands(string command)
+        {
+            Assert.StartsWith("Usage: player moveto island <index>", Execute(command));
+            Assert.Null(movement.Update());
+            Assert.Equal(original, world.Distances);
+        }
+
+        [Theory]
+        [InlineData("0")]
+        [InlineData("2")]
+        [InlineData("99")]
+        public void RejectsUnknownIndexes(string target)
+        {
+            Assert.StartsWith("Unknown island", Execute("player moveto island " + target));
+            Assert.Null(movement.Update());
+        }
+
+        [Fact]
+        public void RequiresLoadedWorld()
+        {
+            world.IsLoaded = false;
+            Assert.StartsWith("Load a world", Execute(Command));
+            Assert.Null(movement.Update());
+        }
+
+        [Fact]
+        public void UnavailableIslandReportsLoadFailure()
+        {
+            world.IslandAvailable = false;
+            Assert.Equal("Cannot load island \"West Bay\".", Execute(Command));
+            Assert.Null(movement.Update());
+        }
+
+        [Fact]
+        public void MissingOfficeDoesNotStartLoading()
+        {
+            Assert.Equal("Island \"Reef\" has no trade office.", Execute("player moveto island 3"));
+            Assert.Null(movement.Update());
+            Assert.Empty(world.Attempts);
+            Assert.Equal(original, world.Distances);
+        }
+
+        [Fact]
+        public void NearbyMovePreservesLargerVisibilityDistances()
+        {
+            world.Distance = 0f;
+            Execute(Command);
+            Assert.Null(movement.Update());
+            Assert.Equal(original, world.Distances);
+            Assert.Equal(Moved, Finish());
+        }
+
+        [Fact]
+        public void ReadinessMustBeContinuousAndConcurrentMovesAreRejected()
+        {
+            StartLoading();
+            Assert.Null(movement.Update());
+            Assert.Null(movement.Update());
+            world.IsReady = false;
+            Assert.Null(movement.Update());
+            Assert.Equal("A move is already in progress.", Execute("player moveto island 3"));
+            world.IsReady = true;
+            Assert.Equal(Moved, Finish());
+            Assert.Single(world.Attempts);
+        }
+
+        [Fact]
+        public void UnavailableClerkTimesOutAndAllowsRetry()
+        {
+            world.IsReady = false;
+            StartLoading();
+            world.Now += 29f;
+            Assert.Null(movement.Update());
+            world.Now += 1f;
+            Assert.StartsWith("Timed out", movement.Update()?.Text);
+            Assert.Empty(world.Attempts);
+            Assert.Equal(original, world.Distances);
+            Assert.Equal(Started, Execute(Command));
+        }
+
+        [Fact]
+        public void CancellationRestoresVisibilityAndStopsPendingMove()
+        {
+            StartLoading();
+            movement.Cancel();
+            Assert.Equal(original, world.Distances);
+            Assert.Null(movement.Update());
+            Assert.Equal(Started, Execute(Command));
+        }
+
+        [Fact]
+        public void InvalidPlayerStateInterruptsLoading()
+        {
+            StartLoading();
+            world.CanMove = false;
+            Assert.StartsWith("Cannot move", movement.Update()?.Text);
+            Assert.Empty(world.Attempts);
+            Assert.Equal(original, world.Distances);
+        }
+
+        [Fact]
+        public void StopsAtFirstClearPosition()
+        {
+            world.Place = distance => distance == 2.5f ? Placement.Moved : Placement.Blocked;
+            StartLoading();
+            Assert.Equal(Moved, Finish());
+            Assert.Equal(new[] { 2f, 2.5f }, world.Attempts);
+        }
+
+        [Fact]
+        public void ReportsBlockedCounterAfterTryingEveryPosition()
+        {
+            world.Place = _ => Placement.Blocked;
+            StartLoading();
+            Assert.StartsWith("No clear standing space", Finish());
+            Assert.Equal(new[] { 2f, 2.5f, 1.5f, 3f }, world.Attempts);
+        }
+
+        [Fact]
+        public void FailedDisembarkDoesNotRetryPlacement()
+        {
+            world.Place = _ => Placement.CannotDisembark;
+            StartLoading();
+            Assert.StartsWith("Could not disembark", Finish());
+            Assert.Single(world.Attempts);
+        }
+
+        [Fact]
+        public void PlacementExceptionRestoresVisibilityAndAllowsRetry()
+        {
+            world.Place = _ => throw new InvalidOperationException();
+            StartLoading();
+            Assert.Throws<InvalidOperationException>(() => Finish());
+            Assert.Equal(original, world.Distances);
+            Assert.Equal(Started, Execute(Command));
+        }
+    }
+}
