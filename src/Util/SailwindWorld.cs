@@ -16,33 +16,55 @@ namespace SailCLI.Util
         public string MoveToBoat(int index)
         {
             if (
-                !SaveLoadManager.instance
-                || !PlayerPlacement.Available
+                !PlayerPlacement.Available
                 || GameState.waitingForShift
                 || FloatingOriginManager.ShiftingThisFrame
             )
                 return "Cannot move the player right now.";
 
-            var objects = SaveLoadManager.instance.GetCurrentObjects();
+            string error = FindBoat(index, out var boat);
+            return error ?? BoatBoarding.Board(boat, index);
+        }
+
+        private static string FindBoat(int index, out BoatRefs boat)
+        {
+            boat = null;
+            var objects = SaveLoadManager.instance
+                ? SaveLoadManager.instance.GetCurrentObjects()
+                : null;
             if (objects == null)
                 return "Boat list is unavailable.";
             foreach (var obj in objects)
             {
                 if (!obj || obj.sceneIndex != index)
                     continue;
-                var boat = obj.GetComponent<BoatRefs>();
+                boat = obj.GetComponent<BoatRefs>();
                 if (boat)
-                    return BoatBoarding.Board(boat, index);
+                    return null;
             }
             return $"Unknown boat ID {index}. See world list boats.";
         }
 
-        public string PrepareShipyardMove(int index, out IShipyardDestination destination)
+        public string PrepareShipyardMove(
+            int index,
+            int? boatId,
+            out IShipyardDestination destination
+        )
         {
             destination = null;
-            if (!GameState.currentBoat)
-                return "Board a boat before moving it to a shipyard.";
-            var boat = GameState.currentBoat.GetComponentInParent<BoatRefs>();
+            BoatRefs boat;
+            if (boatId.HasValue)
+            {
+                string error = FindBoat(boatId.Value, out boat);
+                if (error != null)
+                    return error;
+            }
+            else
+            {
+                if (!GameState.currentBoat)
+                    return "Board a boat before moving it to a shipyard.";
+                boat = GameState.currentBoat.GetComponentInParent<BoatRefs>();
+            }
             if (!boat || !PlayerPlacement.Available)
                 return "Cannot move the boat right now.";
             var horizon = Refs.islands[index].GetComponent<IslandHorizon>();

@@ -11,7 +11,7 @@ namespace SailCLI.Util
         int IslandCount { get; }
         string IslandName(int index);
         string MoveToBoat(int index);
-        string PrepareShipyardMove(int index, out IShipyardDestination destination);
+        string PrepareShipyardMove(int index, int? boatId, out IShipyardDestination destination);
         bool TryGetIsland(int index, out ITradeOffice office);
     }
 

@@ -13,13 +13,20 @@ namespace SailCLI.Boat
             : base(horizon)
         {
             this.boat = boat;
+            PlayerAboard = IsCurrentBoat;
         }
 
+        public bool PlayerAboard { get; }
+
+        private bool IsCurrentBoat =>
+            GameState.currentBoat && GameState.currentBoat.GetComponentInParent<BoatRefs>() == boat;
+
+        // Keep the original target and cancel if the player boards or leaves it during loading.
         public override bool CanMove =>
             base.CanMove
             && boat
-            && GameState.currentBoat
-            && GameState.currentBoat.GetComponentInParent<BoatRefs>() == boat;
+            && boat.gameObject.activeInHierarchy
+            && IsCurrentBoat == PlayerAboard;
 
         public string Prepare()
         {
@@ -50,7 +57,7 @@ namespace SailCLI.Boat
 
             Physics.SyncTransforms();
             transfer = new BoatTransfer();
-            return transfer.Prepare(boat, yard.shipReleasePosition);
+            return transfer.Prepare(boat, yard.shipReleasePosition, playerAboard: PlayerAboard);
         }
 
         public void Apply() => transfer.Apply();

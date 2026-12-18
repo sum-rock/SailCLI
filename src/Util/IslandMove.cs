@@ -34,6 +34,7 @@ namespace SailCLI.Util
 
     internal interface IShipyardDestination : IIslandDestination
     {
+        bool PlayerAboard { get; }
         string Prepare();
         void Apply();
         bool ResetSafeState();

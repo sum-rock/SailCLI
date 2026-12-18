@@ -9,26 +9,38 @@ namespace SailCLI.Boat
         private sealed class MoveTo : IslandMove
         {
             public const string Usage =
-                "Usage: boat moveto shipyard <island index>. See world list islands.";
+                "Usage: boat moveto shipyard [boat id] <island id>. See world list boats and world list islands.";
             private readonly IShipyardDestination yard;
+            private readonly int? boatId;
             protected override string Location => "shipyard";
             protected override string Unavailable =>
-                "Cannot move the boat now. Stay aboard the same boat.";
+                boatId.HasValue
+                    ? $"Cannot move boat {boatId} right now."
+                    : "Cannot move the boat now. Stay aboard the same boat.";
 
-            private MoveTo(string name, IShipyardDestination yard, float now)
+            private MoveTo(string name, int? boatId, IShipyardDestination yard, float now)
                 : base(name, yard, now)
             {
                 this.yard = yard;
+                this.boatId = boatId;
             }
 
             public static string Execute(string[] args, Movement movement)
             {
                 if (
-                    args.Length != 4
+                    (args.Length != 4 && args.Length != 5)
                     || !args[2].Equals("shipyard", StringComparison.OrdinalIgnoreCase)
-                    || !Movement.TryIndex(args[3], out int index)
+                    || !Movement.TryIndex(args[args.Length - 1], out int index)
                 )
                     return Usage;
+                int? boatId = null;
+                if (args.Length == 5)
+                {
+                    if (!Movement.TryIndex(args[3], out int id))
+                        return Usage;
+                    boatId = id;
+                }
+
                 var world = movement.World;
                 if (!world.IsLoaded)
                     return "Load a world before moving the player or boat.";
@@ -36,10 +48,10 @@ namespace SailCLI.Boat
                 string name = index < world.IslandCount ? world.IslandName(index) : null;
                 if (name == null)
                     return $"Unknown island index {index}. See world list islands.";
-                string error = world.PrepareShipyardMove(index, out var yard);
+                string error = world.PrepareShipyardMove(index, boatId, out var yard);
                 if (error != null)
                     return error;
-                return movement.Start(new MoveTo(name, yard, world.Now));
+                return movement.Start(new MoveTo(name, boatId, yard, world.Now));
             }
 
             protected override string Arrive()
@@ -55,8 +67,10 @@ namespace SailCLI.Boat
                     accepted = yard.ResetSafeState();
                     if (!accepted)
                         return "Boat physics rejected the move. Restored the original position.";
-                    yard.Recenter();
-                    return $"Moved the boat to the shipyard on {name}.";
+                    if (yard.PlayerAboard)
+                        yard.Recenter();
+                    string subject = boatId.HasValue ? $"boat {boatId}" : "the boat";
+                    return $"Moved {subject} to the shipyard on {name}.";
                 }
                 finally
                 {

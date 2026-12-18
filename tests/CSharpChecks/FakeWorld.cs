@@ -20,6 +20,7 @@ namespace SailCLI.Tests
         public FakeShipyard Yard { get; } = new();
         public bool Aboard { get; set; } = true;
         public int? BoardingTarget { get; private set; }
+        public int? ShipyardBoat { get; private set; }
         public int? ShipyardIsland { get; private set; }
 
         public string MoveToBoat(int index)
@@ -28,11 +29,23 @@ namespace SailCLI.Tests
             return index == 42 ? "Moved to boat 42." : "Unknown boat ID.";
         }
 
-        public string PrepareShipyardMove(int index, out IShipyardDestination destination)
+        public string PrepareShipyardMove(
+            int index,
+            int? boatId,
+            out IShipyardDestination destination
+        )
         {
+            destination = null;
+            if (!boatId.HasValue && !Aboard)
+                return "Board a boat first.";
+            if (boatId.HasValue && boatId != 42 && boatId != 77)
+                return "Unknown boat ID.";
+
             ShipyardIsland = index;
+            ShipyardBoat = boatId ?? 42;
+            Yard.PlayerAboard = Aboard && ShipyardBoat == 42;
             destination = Yard;
-            return Aboard ? null : "Board a boat first.";
+            return null;
         }
 
         public bool TryGetIsland(int index, out ITradeOffice office)

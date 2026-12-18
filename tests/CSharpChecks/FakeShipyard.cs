@@ -7,6 +7,7 @@ namespace SailCLI.Tests
 {
     internal sealed class FakeShipyard : IShipyardDestination
     {
+        public bool PlayerAboard { get; set; }
         public bool CanMove { get; set; } = true;
         public bool IsReady { get; set; } = true;
         public float Distance => 20000f;

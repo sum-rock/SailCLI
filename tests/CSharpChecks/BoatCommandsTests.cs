@@ -61,6 +61,10 @@ namespace SailCLI.Tests
         [InlineData("player moveto boat")]
         [InlineData("player moveto boat -1")]
         [InlineData("boat moveto shipyard West")]
+        [InlineData("boat moveto shipyard -1 3")]
+        [InlineData("boat moveto shipyard boat 3")]
+        [InlineData("boat moveto shipyard 42 3 4")]
+        [InlineData("boat moveto shipyard 42 -1")]
         [InlineData("boat moveto shipyard 3 extra")]
         [InlineData("boat moveto island 1")]
         [InlineData("player moveto shipyard 1")]
@@ -81,6 +85,54 @@ namespace SailCLI.Tests
             Assert.StartsWith("Board a boat", Execute(Command));
             Assert.Null(movement.Update());
             Assert.Empty(Yard.Calls);
+        }
+
+        [Theory]
+        [InlineData(false, 42)]
+        [InlineData(true, 77)]
+        public void MovesSelectedBoatWithoutMovingOrRecenteringPlayer(bool aboard, int id)
+        {
+            world.Aboard = aboard;
+            Assert.Equal(
+                "Locating the shipyard on Reef...",
+                Execute($"boat moveto shipyard {id} 3")
+            );
+            Assert.Equal(id, world.ShipyardBoat);
+            Assert.Equal(3, world.ShipyardIsland);
+            Assert.Null(movement.Update());
+            Assert.Equal($"Moved boat {id} to the shipyard on Reef.", Finish());
+            Assert.Null(world.BoardingTarget);
+            Assert.Equal(new[] { "prepare", "apply", "reset" }, Yard.Calls);
+        }
+
+        [Fact]
+        public void ExplicitCurrentBoatStillRecentersAfterPhysicsAcceptsMove()
+        {
+            Assert.StartsWith("Locating", Execute("BOAT MOVETO SHIPYARD \"42\" 3"));
+            Assert.Null(movement.Update());
+            Assert.StartsWith("Moved boat 42", Finish());
+            Assert.Equal(new[] { "prepare", "apply", "reset", "recenter" }, Yard.Calls);
+        }
+
+        [Fact]
+        public void InvalidSelectionNeverFallsBackToCurrentBoat()
+        {
+            Assert.StartsWith("Unknown boat", Execute("boat moveto shipyard 99 3"));
+            Assert.StartsWith("Unknown island", Execute("boat moveto shipyard 42 99"));
+            Assert.False(movement.Pending);
+            Assert.Null(world.ShipyardBoat);
+            Assert.Empty(Yard.Calls);
+        }
+
+        [Fact]
+        public void RemoteTransferRollsBackOnRejectedPhysics()
+        {
+            Yard.RejectMove = true;
+            Assert.StartsWith("Locating", Execute("boat moveto shipyard 77 3"));
+            Assert.Null(movement.Update());
+            Assert.StartsWith("Boat physics rejected", Finish());
+            Assert.False(Yard.AtYard);
+            Assert.Equal(new[] { "prepare", "apply", "reset", "restore", "reset" }, Yard.Calls);
         }
 
         [Fact]

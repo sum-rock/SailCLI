@@ -65,22 +65,28 @@ namespace SailCLI.Boat
             }
         }
 
-        public string Prepare(BoatRefs boat, Transform release)
+        public string Prepare(BoatRefs boat, Transform release, bool playerAboard)
         {
             var hull = boat.GetComponent<Rigidbody>();
             var damage = boat.GetComponent<BoatDamage>();
             var localItems = boat.GetComponent<BoatLocalItems>();
             var physics = boat.GetComponent<BoatPhysicsSwitcher>();
+            var horizon = boat.GetComponentInChildren<BoatHorizon>();
             if (
                 !hull
-                || hull.isKinematic
+                || GameState.changingStartRegion
                 || Time.timeScale <= 0f
                 || GameState.waitingForShift
                 || GameState.justStarted
                 || GameState.loadingBoatLocalItems
                 || (damage && damage.sunk)
                 || (physics && physics.paused)
-                || (localItems && !localItems.SafeToEnableBoatPhysics())
+                || !BoatSafety.CanTransferHull(
+                    kinematic: hull.isKinematic,
+                    playerAboard: playerAboard,
+                    distant: horizon && horizon.isActiveAndEnabled && !horizon.closeToPlayer,
+                    itemsReady: !localItems || localItems.SafeToEnableBoatPhysics()
+                )
             )
                 return "Boat physics are not ready. Wait for the boat to be active and afloat.";
 
