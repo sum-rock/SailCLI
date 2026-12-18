@@ -13,7 +13,6 @@ namespace SailCLI.World
             lines.Add(
                 "world list islands    Trade offices and shipyards (x = present, ? = unknown)."
             );
-            lines.Add("world list shipyards    List loaded shipyards and session IDs.");
         }
 
         public static void Execute(string[] args, List<ConsoleLine> output)
