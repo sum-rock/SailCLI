@@ -77,6 +77,7 @@ namespace SailCLI.Boat
                 || GameState.changingStartRegion
                 || Time.timeScale <= 0f
                 || GameState.waitingForShift
+                || FloatingOriginManager.ShiftingThisFrame
                 || GameState.justStarted
                 || GameState.loadingBoatLocalItems
                 || (damage && damage.sunk)
@@ -111,7 +112,15 @@ namespace SailCLI.Boat
             {
                 var shifting = body.GetComponent<ShiftingRigidbody>();
                 if (shifting && shifting.IsShifting())
-                    return "The world is shifting. Try again when it settles.";
+                {
+                    // Sailwind marks inactive bodies during a world shift but skips
+                    // their momentum restoration. Finish it before recording the pose.
+                    if (!body.gameObject.activeInHierarchy)
+                        return $"Cannot finish the world shift for inactive boat part {body.name}.";
+                    shifting.RestoreMomentum();
+                    if (shifting.IsShifting())
+                        return $"Boat part {body.name} is still shifting. Move cancelled.";
+                }
                 var state = new BodyState(body, hull.position, release.position, delta);
                 if (!state.Valid())
                     return "Unsafe boat position, rotation or velocity. Move cancelled.";

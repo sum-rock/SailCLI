@@ -296,6 +296,25 @@ namespace SailCLI.Tests
         }
 
         [Fact]
+        public void WaitsForThreeReadyFramesAfterAWorldShift()
+        {
+            Destination.Active = false;
+            Execute("boat moveto island 77 3");
+            Assert.Null(movement.Update());
+            Assert.Null(movement.Update());
+            Assert.Null(movement.Update());
+            Destination.IsReady = false;
+            Assert.Null(movement.Update());
+            Destination.IsReady = true;
+            Assert.Null(movement.Update());
+            Assert.Null(movement.Update());
+            Assert.False(Destination.Active);
+            Assert.Empty(Destination.Calls);
+            Assert.Equal("Moved boat 77 to the dock on Reef.", movement.Update()?.Text);
+            Assert.Equal(original, Destination.Distances);
+        }
+
+        [Fact]
         public void RejectedDistantMoveRestoresHiddenBoat()
         {
             Destination.Active = false;
