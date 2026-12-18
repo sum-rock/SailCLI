@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using SailCLI.Util;
+using SailCLI.World;
 
 namespace SailCLI.Tests
 {
@@ -11,6 +12,17 @@ namespace SailCLI.Tests
         public readonly List<float> Attempts = new List<float>();
         public bool IsLoaded { get; set; } = true;
         public bool ClockAvailable { get; set; } = true;
+        public bool WeatherAvailable { get; set; } = true;
+        public WeatherMode Weather { get; private set; }
+
+        public bool TrySetWeather(WeatherMode mode)
+        {
+            if (!WeatherAvailable)
+                return false;
+            Weather = mode;
+            return true;
+        }
+
         public int? GlobalHour { get; private set; }
 
         public bool TrySetGlobalHour(int hour)

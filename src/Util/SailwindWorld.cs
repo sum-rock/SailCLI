@@ -1,6 +1,7 @@
 // Provides access to the world clock, player data, boats and island destinations.
 using SailCLI.Boat;
 using SailCLI.Player;
+using SailCLI.World;
 
 namespace SailCLI.Util
 {
@@ -8,6 +9,8 @@ namespace SailCLI.Util
     {
         public bool IsLoaded => GameState.playing && !GameState.currentlyLoading;
         public int[] PlayerBalances => PlayerGold.currency;
+
+        public bool TrySetWeather(WeatherMode mode) => WeatherOverride.TrySet(mode);
 
         public bool TrySetGlobalHour(int hour)
         {

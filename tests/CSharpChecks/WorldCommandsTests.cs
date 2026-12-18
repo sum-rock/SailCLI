@@ -1,4 +1,4 @@
-// Checks world clock commands without loading Sailwind.
+// Checks world clock and weather commands without loading Sailwind.
 using SailCLI.Util;
 using SailCLI.World;
 using Xunit;
@@ -8,6 +8,49 @@ namespace SailCLI.Tests
     public sealed class WorldCommandsTests
     {
         private readonly FakeWorld world = new();
+
+        private ConsoleLine Weather(string command) =>
+            WorldCommand.SetWeather.Execute(command.Split(' '), world);
+
+        [Theory]
+        [InlineData("clear")]
+        [InlineData("Cloudy")]
+        [InlineData("RAIN")]
+        [InlineData("storm")]
+        public void SelectsWeatherAndRestoresAutomaticMode(string preset)
+        {
+            Assert.False(Weather("world set weather " + preset).IsError);
+            Assert.Equal(preset, world.Weather.ToString(), ignoreCase: true);
+            Assert.False(Weather("world set weather auto").IsError);
+            Assert.Equal(WeatherMode.Auto, world.Weather);
+        }
+
+        [Theory]
+        [InlineData("world set weather")]
+        [InlineData("world set weather fog")]
+        [InlineData("world set weather 1")]
+        [InlineData("world set weather 99")]
+        [InlineData("world set weather rain,storm")]
+        [InlineData("world set weather clear extra")]
+        public void RejectsInvalidWeatherWithoutChangingPreset(string command)
+        {
+            Weather("world set weather cloudy");
+            var result = Weather(command);
+            Assert.True(result.IsError);
+            Assert.Equal("Usage: " + WorldCommand.SetWeather.Syntax, result.Text);
+            Assert.Equal(WeatherMode.Cloudy, world.Weather);
+        }
+
+        [Fact]
+        public void RequiresLoadedWorldAndAvailableWeather()
+        {
+            world.IsLoaded = false;
+            Assert.True(Weather("world set weather rain").IsError);
+            world.IsLoaded = true;
+            world.WeatherAvailable = false;
+            Assert.True(Weather("world set weather rain").IsError);
+            Assert.Equal(WeatherMode.Auto, world.Weather);
+        }
 
         private ConsoleLine Execute(string command) =>
             WorldCommand.SetTime.Execute(command.Split(' '), world);

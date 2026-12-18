@@ -14,6 +14,7 @@ namespace SailCLI.World
                 "world list islands    Trade offices and shipyards (x = present, ? = unknown)."
             );
             lines.Add(SetTime.Syntax + "    Set the global hour without changing the day.");
+            lines.Add(SetWeather.Syntax + "    Change the weather.");
         }
 
         public static void Execute(string[] args, List<ConsoleLine> output)
@@ -21,9 +22,27 @@ namespace SailCLI.World
             if (args.Length >= 2 && args[1].Equals("list", StringComparison.OrdinalIgnoreCase))
                 ListCommand.Execute(args, output);
             else if (args.Length >= 2 && args[1].Equals("set", StringComparison.OrdinalIgnoreCase))
-                output.Add(SetTime.Execute(args, world: new SailwindWorld()));
+            {
+                var world = new SailwindWorld();
+                if (
+                    args.Length >= 3
+                    && args[2].Equals("weather", StringComparison.OrdinalIgnoreCase)
+                )
+                    output.Add(SetWeather.Execute(args, world));
+                else if (
+                    args.Length >= 3
+                    && args[2].Equals("time", StringComparison.OrdinalIgnoreCase)
+                )
+                    output.Add(SetTime.Execute(args, world));
+                else
+                    output.Add(
+                        ConsoleLine.Error("Usage: " + SetTime.Syntax + " or " + SetWeather.Syntax)
+                    );
+            }
             else
-                output.Add(ConsoleLine.Error(ListCommand.Usage + " or " + SetTime.Syntax));
+                output.Add(
+                    ConsoleLine.Error(ListCommand.Usage + " or world set <time|weather>. See help.")
+                );
         }
     }
 }

@@ -1,6 +1,7 @@
 // Shares index parsing and one pending move between the player and boat commands.
 using System;
 using System.Globalization;
+using SailCLI.World;
 
 namespace SailCLI.Util
 {
@@ -8,6 +9,7 @@ namespace SailCLI.Util
     {
         bool IsLoaded { get; }
         bool TrySetGlobalHour(int hour);
+        bool TrySetWeather(WeatherMode mode);
         int[] PlayerBalances { get; }
         int? GetReputation(int region);
         void AddReputation(int region, int amount);

@@ -1,6 +1,7 @@
 // Captures keyboard input for the console and draws it over Sailwind.
 using BepInEx;
 using SailCLI.Util;
+using SailCLI.World;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -16,11 +17,19 @@ namespace SailCLI
         private int scrollDirection;
         private float nextScrollTime;
 
-        private void OnEnable() => SceneManager.sceneLoaded += ShipyardIndex.SceneLoaded;
+        private void OnEnable() => SceneManager.sceneLoaded += SceneLoaded;
+
+        private static void SceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Single)
+                WeatherOverride.Reset();
+            ShipyardIndex.SceneLoaded(scene, mode);
+        }
 
         private void OnDisable()
         {
-            SceneManager.sceneLoaded -= ShipyardIndex.SceneLoaded;
+            SceneManager.sceneLoaded -= SceneLoaded;
+            WeatherOverride.Reset();
             session.CancelMove();
         }
 
