@@ -18,6 +18,7 @@
     <Compile Include="../../src/Player/Commands/MoveTo.cs" />
     <Compile Include="../../src/Player/Commands/SetStatus.cs" />
     <Compile Include="../../src/Player/Commands/GiveMoney.cs" />
+    <Compile Include="../../src/Player/Commands/GiveRep.cs" />
     <Compile Include="../../src/Util/OriginShift.cs" />
     <Compile Include="../../src/Boat/BoatCommand.cs" />
     <Compile Include="../../src/Boat/Commands/MoveTo.cs" />

@@ -8,6 +8,16 @@ namespace SailCLI.Util
     {
         public bool IsLoaded => GameState.playing && !GameState.currentlyLoading;
         public int[] PlayerBalances => PlayerGold.currency;
+
+        public int? GetReputation(int region)
+        {
+            var values = PlayerReputation.GetSaveData();
+            return values != null && region < values.Length ? values[region] : (int?)null;
+        }
+
+        public void AddReputation(int region, int amount) =>
+            PlayerReputation.ChangeReputation(amount, (PortRegion)region);
+
         public float Now => UnityEngine.Time.realtimeSinceStartup;
         public int IslandCount => Refs.islands?.Length ?? 0;
 

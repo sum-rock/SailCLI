@@ -11,6 +11,12 @@ namespace SailCLI.Tests
         public readonly List<float> Attempts = new List<float>();
         public bool IsLoaded { get; set; } = true;
         public int[] PlayerBalances { get; set; } = new[] { 10, 20, 30, 40 };
+        public int[] Reputation { get; set; } = new[] { 10, 20, 30 };
+
+        public int? GetReputation(int region) => Reputation?[region];
+
+        public void AddReputation(int region, int amount) => Reputation[region] += amount;
+
         public float Now { get; set; } = 50f;
         public int IslandCount => Names.Length;
 

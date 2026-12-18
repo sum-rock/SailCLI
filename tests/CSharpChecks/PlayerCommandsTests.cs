@@ -136,6 +136,65 @@ namespace SailCLI.Tests
             Assert.True(ExecuteLine(command).IsError);
         }
 
+        [Theory]
+        [InlineData("alankh", 35, 20, 30)]
+        [InlineData("Emerald", 10, 45, 30)]
+        [InlineData("AESTRIN", 10, 20, 55)]
+        public void AddsReputationOnlyInSelectedRegion(
+            string region,
+            int alankh,
+            int emerald,
+            int aestrin
+        )
+        {
+            var result = ExecuteLine($"player GIVE Rep {region} 25");
+            Assert.False(result.IsError);
+            Assert.Contains($"Added 25 reputation in {region.ToLowerInvariant()}", result.Text);
+            Assert.Equal(new[] { alankh, emerald, aestrin }, world.Reputation);
+        }
+
+        [Theory]
+        [InlineData("player give rep")]
+        [InlineData("player give rep emerald")]
+        [InlineData("player give rep medi 20")]
+        [InlineData("player give rep all 20")]
+        [InlineData("player give rep alankh 1 extra")]
+        [InlineData("player give rep alankh 0")]
+        [InlineData("player give rep alankh -10")]
+        [InlineData("player give rep alankh 1.5")]
+        [InlineData("player give rep alankh 2147483648")]
+        public void RejectsInvalidReputationCommands(string command)
+        {
+            var result = ExecuteLine(command);
+            Assert.True(result.IsError);
+            Assert.StartsWith("Usage: player give rep", result.Text);
+            Assert.Equal(new[] { 10, 20, 30 }, world.Reputation);
+        }
+
+        [Fact]
+        public void LimitsReputationBeforeAddingToAvoidOverflow()
+        {
+            world.Reputation[2] = 999990;
+            Assert.Equal(
+                "Added 9 reputation in aestrin. Total: 999999.",
+                Execute("player give rep aestrin 2147483647")
+            );
+            Assert.Contains("already at the maximum", Execute("player give rep aestrin 1"));
+            Assert.Equal(999999, world.Reputation[2]);
+        }
+
+        [Fact]
+        public void RequiresLoadedWorldAndAvailableReputation()
+        {
+            const string command = "player give rep emerald 100";
+            world.IsLoaded = false;
+            Assert.True(ExecuteLine(command).IsError);
+            Assert.Equal(20, world.Reputation[1]);
+            world.IsLoaded = true;
+            world.Reputation = null;
+            Assert.True(ExecuteLine(command).IsError);
+        }
+
         private void StartLoading()
         {
             Assert.Equal(Started, Execute(Command));

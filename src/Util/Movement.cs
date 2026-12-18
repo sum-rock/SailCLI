@@ -8,6 +8,8 @@ namespace SailCLI.Util
     {
         bool IsLoaded { get; }
         int[] PlayerBalances { get; }
+        int? GetReputation(int region);
+        void AddReputation(int region, int amount);
         float Now { get; }
         int IslandCount { get; }
         string IslandName(int index);

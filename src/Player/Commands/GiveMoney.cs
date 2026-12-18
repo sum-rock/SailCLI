@@ -1,6 +1,5 @@
 // Adds a positive whole amount to one currency balance.
 using System;
-using System.Globalization;
 using SailCLI.Util;
 
 namespace SailCLI.Player
@@ -17,17 +16,7 @@ namespace SailCLI.Player
 
             public static ConsoleLine Execute(string[] args, IGameWorld world)
             {
-                if (
-                    args.Length != 5
-                    || !args[2].Equals("money", StringComparison.OrdinalIgnoreCase)
-                    || !int.TryParse(
-                        args[4],
-                        NumberStyles.None,
-                        CultureInfo.InvariantCulture,
-                        out int amount
-                    )
-                    || amount == 0
-                )
+                if (args.Length != 5 || !TryAmount(args[4], out int amount))
                     return ConsoleLine.Error(Usage);
 
                 string currency = args[3].ToLowerInvariant();
