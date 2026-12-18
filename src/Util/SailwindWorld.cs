@@ -12,6 +12,44 @@ namespace SailCLI.Util
 
         public bool TrySetWeather(WeatherMode mode) => WeatherOverride.TrySet(mode);
 
+        public ConsoleLine SetWindDirection(int bearing)
+        {
+            if (
+                !Wind.instance
+                || !Wind.instance.isActiveAndEnabled
+                || !Weather.instance
+                || !Weather.instance.currentRegion
+                || !FloatingOriginManager.instance
+                || !Refs.observerMirror
+            )
+                return ConsoleLine.Error("Wind is unavailable.");
+
+            var velocity = UnityEngine.Vector3.zero;
+            if (GameState.currentBoat)
+            {
+                var hull = GameState.currentBoat.GetComponentInParent<UnityEngine.Rigidbody>();
+                if (!hull)
+                    return ConsoleLine.Error("Cannot determine the current boat's velocity.");
+                velocity = hull.velocity;
+            }
+
+            var wind = Wind.currentWind;
+            var target = WorldCommand.SetWindDirection.WorldWind(
+                bearing: bearing,
+                windEast: wind.x,
+                windNorth: wind.z,
+                boatEast: velocity.x,
+                boatNorth: velocity.z
+            );
+            if (!target.HasValue)
+                return ConsoleLine.Error("There is no apparent wind to redirect.");
+
+            Wind.instance.ForceNewWind(
+                new UnityEngine.Vector3(target.Value.East, wind.y, target.Value.North)
+            );
+            return $"Set apparent wind from {bearing}°.";
+        }
+
         public bool TrySetGlobalHour(int hour)
         {
             if (!Sun.sun)

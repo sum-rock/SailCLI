@@ -15,6 +15,7 @@ namespace SailCLI.World
             );
             lines.Add(SetTime.Syntax + "    Set the global hour without changing the day.");
             lines.Add(SetWeather.Syntax + "    Change the weather.");
+            lines.Add(SetWindDirection.Syntax + "    Apparent wind from 0=N, 90=E, 180=S, 270=W.");
         }
 
         public static void Execute(string[] args, List<ConsoleLine> output)
@@ -24,24 +25,29 @@ namespace SailCLI.World
             else if (args.Length >= 2 && args[1].Equals("set", StringComparison.OrdinalIgnoreCase))
             {
                 var world = new SailwindWorld();
-                if (
-                    args.Length >= 3
-                    && args[2].Equals("weather", StringComparison.OrdinalIgnoreCase)
-                )
-                    output.Add(SetWeather.Execute(args, world));
-                else if (
-                    args.Length >= 3
-                    && args[2].Equals("time", StringComparison.OrdinalIgnoreCase)
-                )
-                    output.Add(SetTime.Execute(args, world));
-                else
-                    output.Add(
-                        ConsoleLine.Error("Usage: " + SetTime.Syntax + " or " + SetWeather.Syntax)
-                    );
+                switch (args.Length >= 3 ? args[2].ToLowerInvariant() : "")
+                {
+                    case "weather":
+                        output.Add(SetWeather.Execute(args, world));
+                        break;
+                    case "time":
+                        output.Add(SetTime.Execute(args, world));
+                        break;
+                    case "wind":
+                        output.Add(SetWindDirection.Execute(args, world));
+                        break;
+                    default:
+                        output.Add(
+                            ConsoleLine.Error("Usage: world set <time|weather|wind>. See help.")
+                        );
+                        break;
+                }
             }
             else
                 output.Add(
-                    ConsoleLine.Error(ListCommand.Usage + " or world set <time|weather>. See help.")
+                    ConsoleLine.Error(
+                        ListCommand.Usage + " or world set <time|weather|wind>. See help."
+                    )
                 );
         }
     }

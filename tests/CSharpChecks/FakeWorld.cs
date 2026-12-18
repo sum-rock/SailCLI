@@ -14,6 +14,13 @@ namespace SailCLI.Tests
         public bool ClockAvailable { get; set; } = true;
         public bool WeatherAvailable { get; set; } = true;
         public WeatherMode Weather { get; private set; }
+        public int? WindBearing { get; private set; }
+
+        public ConsoleLine SetWindDirection(int bearing)
+        {
+            WindBearing = bearing;
+            return $"Set apparent wind from {bearing}°.";
+        }
 
         public bool TrySetWeather(WeatherMode mode)
         {

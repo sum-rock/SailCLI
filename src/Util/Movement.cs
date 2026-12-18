@@ -10,6 +10,7 @@ namespace SailCLI.Util
         bool IsLoaded { get; }
         bool TrySetGlobalHour(int hour);
         bool TrySetWeather(WeatherMode mode);
+        ConsoleLine SetWindDirection(int bearing);
         int[] PlayerBalances { get; }
         int? GetReputation(int region);
         void AddReputation(int region, int amount);
