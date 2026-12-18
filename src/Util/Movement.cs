@@ -19,6 +19,7 @@ namespace SailCLI.Util
         string IslandName(int index);
         void SetPlayerStatus(int? hunger, int? sleep, int? thirst);
         ConsoleLine MoveToBoat(int index);
+        ConsoleLine SetSails(bool unfurl);
         string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination);
         bool TryGetIsland(int index, out ITradeOffice office);
     }

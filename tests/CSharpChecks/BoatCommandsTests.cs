@@ -1,4 +1,4 @@
-// Verifies boat selection, scene readiness and transactional physics updates.
+// Verifies sail control, boat selection, scene readiness and transactional physics updates.
 using System;
 using SailCLI.Boat;
 using SailCLI.Player;
@@ -29,6 +29,57 @@ namespace SailCLI.Tests
             return args[0].Equals("player", StringComparison.OrdinalIgnoreCase)
                 ? PlayerCommand.Execute(args, movement)
                 : BoatCommand.Execute(args, movement);
+        }
+
+        [Fact]
+        public void AdjustsBothReefingDirectionsAndCountsOnlyChanges()
+        {
+            world.Reefs = new[] { (0.4f, false), (0f, true) };
+            Assert.Equal("Set 1 sail.", Execute("boat SAILS Set"));
+            Assert.Equal(new[] { (1f, false), (0f, true) }, world.Reefs);
+            Assert.Equal("All sails are already set.", Execute("boat sails set"));
+            Assert.Equal("Struck 2 sails.", Execute("boat sails STRIKE"));
+            Assert.Equal(new[] { (0f, false), (1f, true) }, world.Reefs);
+            Assert.Equal("All sails are already furled.", Execute("boat sails strike"));
+            Assert.Equal("Set 2 sails.", Execute("boat sails set"));
+            Assert.Equal(new[] { (1f, false), (0f, true) }, world.Reefs);
+        }
+
+        [Theory]
+        [InlineData("boat sails")]
+        [InlineData("boat sails furl")]
+        [InlineData("boat sails strike 42")]
+        [InlineData("boat sails 42 set")]
+        public void RejectsInvalidSailCommands(string command)
+        {
+            world.Reefs = new[] { (0.5f, false) };
+            var result = ExecuteLine(command);
+            Assert.True(result.IsError);
+            Assert.Equal("Usage: boat sails <set|strike>.", result.Text);
+            Assert.Equal(0.5f, world.Reefs[0].Length);
+        }
+
+        [Fact]
+        public void RequiresLoadedWorldAndCurrentBoatWithSails()
+        {
+            world.IsLoaded = false;
+            Assert.StartsWith("Load a world", Execute("boat sails set"));
+            world.IsLoaded = true;
+            world.Aboard = false;
+            Assert.StartsWith("Board a boat", Execute("boat sails strike"));
+            world.Aboard = true;
+            var result = ExecuteLine("boat sails set");
+            Assert.True(result.IsError);
+            Assert.Contains("no controllable sails", result.Text);
+        }
+
+        [Fact]
+        public void LeavesSailsAloneDuringMove()
+        {
+            world.Reefs = new[] { (1f, false) };
+            Start();
+            Assert.Equal("A move is already in progress.", Execute("boat sails strike"));
+            Assert.Equal(1f, world.Reefs[0].Length);
         }
 
         private void Start()

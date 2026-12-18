@@ -1,6 +1,7 @@
 // Supplies a sparse island registry, a controllable clock and one simulated trade office.
 using System;
 using System.Collections.Generic;
+using SailCLI.Boat;
 using SailCLI.Util;
 using SailCLI.World;
 
@@ -71,6 +72,18 @@ namespace SailCLI.Tests
         {
             BoardingTarget = index;
             return index == 42 ? "Moved to boat 42." : ConsoleLine.Error("Unknown boat ID.");
+        }
+
+        public (float Length, bool Reverse)[] Reefs = Array.Empty<(float, bool)>();
+
+        public ConsoleLine SetSails(bool unfurl)
+        {
+            if (!Aboard)
+                return ConsoleLine.Error("Board a boat first.");
+            var sails = new BoatCommand.Sails(unfurl);
+            foreach (ref var reef in Reefs.AsSpan())
+                sails.Apply(ref reef.Length, reef.Reverse);
+            return sails.Result();
         }
 
         public string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination)

@@ -22,6 +22,9 @@ namespace SailCLI.Boat
                     "Take the selected or current boat to a yard."
                 )
             );
+            lines.Add(
+                ConsoleLine.Command(Sails.Syntax, "Set or furl all sails on the current boat.")
+            );
         }
 
         public static ConsoleLine Execute(string[] args, Movement movement)
@@ -30,7 +33,9 @@ namespace SailCLI.Boat
                 return ConsoleLine.Error("A move is already in progress.");
             if (args.Length >= 2 && args[1].Equals("moveto", StringComparison.OrdinalIgnoreCase))
                 return MoveTo.Execute(args, movement);
-            return ConsoleLine.Error(MoveTo.Usage);
+            if (args.Length >= 2 && args[1].Equals("sails", StringComparison.OrdinalIgnoreCase))
+                return Sails.Execute(args, movement.World);
+            return ConsoleLine.Error("Usage: boat moveto or boat sails. See help.");
         }
     }
 }

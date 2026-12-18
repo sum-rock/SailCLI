@@ -115,6 +115,24 @@ namespace SailCLI.Util
             return $"Unknown boat ID {index}. See world list boats.";
         }
 
+        public ConsoleLine SetSails(bool unfurl)
+        {
+            var boat = GameState.currentBoat
+                ? GameState.currentBoat.GetComponentInParent<BoatRefs>()
+                : null;
+            if (!boat)
+                return ConsoleLine.Error("Board a boat before adjusting its sails.");
+
+            var sails = new BoatCommand.Sails(unfurl);
+            foreach (var reef in boat.GetComponentsInChildren<RopeControllerSailReef>())
+            {
+                var sail = reef.sail;
+                if (sail && sail.IsInstalled() && sail.GetComponentInParent<BoatRefs>() == boat)
+                    sails.Apply(ref reef.currentLength, reef.reverseReefing);
+            }
+            return sails.Result();
+        }
+
         public string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination)
         {
             destination = null;
