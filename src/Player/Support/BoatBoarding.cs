@@ -9,15 +9,82 @@ namespace SailCLI.Player
         public static ConsoleLine Board(BoatRefs boat, int index)
         {
             var damage = boat.GetComponent<BoatDamage>();
-            var model = boat.boatModel;
-            var embark = boat.GetComponentInChildren<BoatEmbarkCollider>();
-            var walk = embark && embark.walkCollider ? embark.walkCollider : boat.walkCol;
-            if (embark && embark.walkCollider)
-                model = embark.GetMeshParent();
-            if (!boat.gameObject.activeInHierarchy || !model || !walk || (damage && damage.sunk))
-                return ConsoleLine.Error($"Boat {index} is unavailable.");
-            if (GameState.currentBoat == model)
+            if (damage && damage.sunk)
+                return ConsoleLine.Error($"Boat {index} has sunk.");
+            if (
+                GameState.currentBoat
+                && GameState.currentBoat.GetComponentInParent<BoatRefs>() == boat
+            )
                 return $"Already aboard boat {index}.";
+            if (boat.gameObject.activeInHierarchy)
+                return BoardActiveBoat(boat, index);
+
+            var horizon = HiddenHorizon(boat);
+            if (!horizon)
+                return ConsoleLine.Error($"Boat {index} is inactive and cannot be boarded.");
+
+            bool moved = false;
+            try
+            {
+                boat.gameObject.SetActive(true);
+                if (!boat.gameObject.activeInHierarchy)
+                    return ConsoleLine.Error($"Boat {index} is still inactive.");
+
+                var result = BoardActiveBoat(boat, index);
+                if (!result.IsError)
+                {
+                    moved = true;
+                    // The switcher uses cached distance until the next horizon check.
+                    horizon.distanceToPlayer = Vector3.Distance(
+                        horizon.transform.position,
+                        Refs.observerMirror.transform.position
+                    );
+                }
+                return result;
+            }
+            finally
+            {
+                if (!moved && boat)
+                    boat.gameObject.SetActive(false);
+            }
+        }
+
+        private static BoatHorizon HiddenHorizon(BoatRefs boat)
+        {
+            // Only wake a boat hidden by Sailwind's distance switcher.
+            if (boat.gameObject.activeSelf)
+                return null;
+            foreach (var switcher in Object.FindObjectsOfType<BoatHorizonPerformanceSwitcher>())
+            {
+                if (!switcher.isActiveAndEnabled || switcher.horizons == null)
+                    continue;
+                foreach (var horizon in switcher.horizons)
+                    if (
+                        horizon
+                        && horizon.transform.parent == boat.transform
+                        && horizon.distanceToPlayer >= horizon.fullySunkDistance
+                    )
+                        return horizon;
+            }
+            return null;
+        }
+
+        private static ConsoleLine BoardActiveBoat(BoatRefs boat, int index)
+        {
+            var model = boat.boatModel;
+            var walk = boat.walkCol;
+            foreach (var embark in boat.GetComponentsInChildren<BoatEmbarkCollider>())
+            {
+                if (!embark.walkCollider || !embark.walkCollider.gameObject.activeInHierarchy)
+                    continue;
+                model = embark.GetMeshParent();
+                walk = embark.walkCollider;
+                break;
+            }
+            if (!model || !model.gameObject.activeInHierarchy)
+                return ConsoleLine.Error($"Boat {index} has no active model.");
+            if (!walk || !walk.gameObject.activeInHierarchy)
+                return ConsoleLine.Error($"Boat {index} has no active walk collider.");
 
             Physics.SyncTransforms();
             var controller = Refs.charController;
