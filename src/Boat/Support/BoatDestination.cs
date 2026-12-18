@@ -1,15 +1,15 @@
-// Finds the island's ship release point and rechecks the original boat before moving.
+// Finds a dock or shipyard on the requested island and rechecks the original boat before moving.
 using SailCLI.Util;
 using UnityEngine;
 
 namespace SailCLI.Boat
 {
-    internal sealed class ShipyardDestination : IslandDestination, IShipyardDestination
+    internal sealed class BoatDestination : IslandDestination, IBoatDestination
     {
         private readonly BoatRefs boat;
         private BoatTransfer transfer;
 
-        public ShipyardDestination(IslandHorizon horizon, BoatRefs boat)
+        public BoatDestination(IslandHorizon horizon, BoatRefs boat)
             : base(horizon)
         {
             this.boat = boat;
@@ -28,7 +28,50 @@ namespace SailCLI.Boat
             && boat.gameObject.activeInHierarchy
             && IsCurrentBoat == PlayerAboard;
 
-        public string Prepare()
+        public string Prepare(BoatTarget target)
+        {
+            Physics.SyncTransforms();
+            transfer = new BoatTransfer();
+            return target == BoatTarget.Dock ? PrepareDock() : PrepareShipyard();
+        }
+
+        private string PrepareDock()
+        {
+            bool found = false;
+            foreach (var dock in Resources.FindObjectsOfTypeAll<RecoveryPort>())
+            {
+                if (
+                    !dock
+                    || !dock.gameObject.scene.isLoaded
+                    || !dock.gameObject.activeInHierarchy
+                    || !SailwindWorld.IsIslandPort(dock.parentPort, horizon)
+                )
+                    continue;
+
+                found = true;
+                if (
+                    !dock.boatPos
+                    || Occupied(dock.mooringFront)
+                    || Occupied(dock.mooringBack)
+                    || !BoatTransfer.CanPlace(boat, dock.boatPos)
+                )
+                    continue;
+
+                return transfer.Prepare(boat, dock.boatPos, playerAboard: PlayerAboard);
+            }
+
+            return found
+                ? $"No clear dock on {horizon.name}."
+                : $"Island \"{horizon.name}\" has no dock.";
+        }
+
+        private static bool Occupied(Transform post)
+        {
+            var mooring = post ? post.GetComponent<GPButtonDockMooring>() : null;
+            return mooring && mooring.spring && mooring.spring.connectedBody;
+        }
+
+        private string PrepareShipyard()
         {
             Shipyard yard = null;
             foreach (var candidate in Resources.FindObjectsOfTypeAll<Shipyard>())
@@ -55,8 +98,8 @@ namespace SailCLI.Boat
             )
                 return "The shipyard is occupied or unavailable.";
 
-            Physics.SyncTransforms();
-            transfer = new BoatTransfer();
+            if (!BoatTransfer.CanPlace(boat, yard.shipReleasePosition))
+                return "The shipyard release point is obstructed.";
             return transfer.Prepare(boat, yard.shipReleasePosition, playerAboard: PlayerAboard);
         }
 

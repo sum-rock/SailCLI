@@ -45,11 +45,7 @@ namespace SailCLI.Util
             return $"Unknown boat ID {index}. See world list boats.";
         }
 
-        public string PrepareShipyardMove(
-            int index,
-            int? boatId,
-            out IShipyardDestination destination
-        )
+        public string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination)
         {
             destination = null;
             BoatRefs boat;
@@ -62,7 +58,7 @@ namespace SailCLI.Util
             else
             {
                 if (!GameState.currentBoat)
-                    return "Board a boat before moving it to a shipyard.";
+                    return "Board a boat before moving it.";
                 boat = GameState.currentBoat.GetComponentInParent<BoatRefs>();
             }
             if (!boat || !PlayerPlacement.Available)
@@ -70,9 +66,16 @@ namespace SailCLI.Util
             var horizon = Refs.islands[index].GetComponent<IslandHorizon>();
             if (!horizon)
                 return $"Cannot load island {index}.";
-            destination = new ShipyardDestination(horizon, boat);
+            destination = new BoatDestination(horizon, boat);
             return null;
         }
+
+        public static bool IsIslandPort(Port port, IslandHorizon horizon) =>
+            port
+            && (
+                port.transform.IsChildOf(horizon.transform)
+                || (horizon.economy && port.island == horizon.economy)
+            );
 
         public bool TryGetIsland(int index, out ITradeOffice office)
         {
@@ -83,14 +86,7 @@ namespace SailCLI.Util
                 return false;
             foreach (var port in Port.ports)
             {
-                if (
-                    port
-                    && (
-                        port.transform.IsChildOf(island)
-                        || (horizon.economy && port.island == horizon.economy)
-                    )
-                    && port.GetComponent<IslandMissionOffice>()
-                )
+                if (IsIslandPort(port, horizon) && port.GetComponent<IslandMissionOffice>())
                 {
                     office = new TradeOffice(horizon: horizon, port: port);
                     break;

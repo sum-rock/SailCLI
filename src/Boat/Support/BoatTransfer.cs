@@ -95,12 +95,8 @@ namespace SailCLI.Boat
             if (ropes && (ropes.AnyRopeMoored() || (anchor && anchor.currentLength > 0f)))
                 return "Unmoor the boat and raise the anchor before moving it.";
 
-            if (
-                !Finite(release.position)
-                || !ValidRotation(release.rotation)
-                || !ValidRotation(hull.rotation)
-            )
-                return "Invalid boat or shipyard position.";
+            if (!ValidRotation(hull.rotation))
+                return "Invalid boat rotation.";
 
             var delta = release.rotation * Quaternion.Inverse(hull.rotation);
             var attached = new List<Rigidbody>(boat.GetComponentsInChildren<Rigidbody>());
@@ -122,13 +118,13 @@ namespace SailCLI.Boat
                 bodies.Add(state);
             }
 
-            if (!Clear(boat, release))
-                return "The shipyard release point is obstructed.";
             return null;
         }
 
-        private static bool Clear(BoatRefs boat, Transform release)
+        public static bool CanPlace(BoatRefs boat, Transform release)
         {
+            if (!Finite(release.position) || !ValidRotation(release.rotation))
+                return false;
             var hull = boat.GetComponent<CapsuleCollider>();
             if (!hull)
                 return false;

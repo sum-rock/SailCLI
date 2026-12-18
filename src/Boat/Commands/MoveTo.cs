@@ -9,30 +9,48 @@ namespace SailCLI.Boat
         private sealed class MoveTo : IslandMove
         {
             public const string Usage =
-                "Usage: boat moveto shipyard [boat id] <island id>. See world list boats and world list islands.";
-            private readonly IShipyardDestination yard;
+                "Usage: boat moveto island <island id> or boat moveto shipyard [boat id] <island id>.";
+            private readonly IBoatDestination destination;
+            private readonly BoatTarget target;
             private readonly int? boatId;
-            protected override string Location => "shipyard";
+            protected override string Location => target == BoatTarget.Dock ? "dock" : "shipyard";
             protected override string Unavailable =>
                 boatId.HasValue
                     ? $"Cannot move boat {boatId} right now."
                     : "Cannot move the boat now. Stay aboard the same boat.";
 
-            private MoveTo(string name, int? boatId, IShipyardDestination yard, float now)
-                : base(name, yard, now)
+            private MoveTo(
+                string name,
+                BoatTarget target,
+                int? boatId,
+                IBoatDestination destination,
+                float now
+            )
+                : base(name, destination, now)
             {
-                this.yard = yard;
+                this.destination = destination;
                 this.boatId = boatId;
+                this.target = target;
             }
 
             public static string Execute(string[] args, Movement movement)
             {
                 if (
                     (args.Length != 4 && args.Length != 5)
-                    || !args[2].Equals("shipyard", StringComparison.OrdinalIgnoreCase)
                     || !Movement.TryIndex(args[args.Length - 1], out int index)
                 )
                     return Usage;
+                BoatTarget target;
+                if (
+                    args[2].Equals("island", StringComparison.OrdinalIgnoreCase)
+                    && args.Length == 4
+                )
+                    target = BoatTarget.Dock;
+                else if (args[2].Equals("shipyard", StringComparison.OrdinalIgnoreCase))
+                    target = BoatTarget.Shipyard;
+                else
+                    return Usage;
+
                 int? boatId = null;
                 if (args.Length == 5)
                 {
@@ -48,36 +66,36 @@ namespace SailCLI.Boat
                 string name = index < world.IslandCount ? world.IslandName(index) : null;
                 if (name == null)
                     return $"Unknown island index {index}. See world list islands.";
-                string error = world.PrepareShipyardMove(index, boatId, out var yard);
+                string error = world.PrepareBoatMove(index, boatId, out var destination);
                 if (error != null)
                     return error;
-                return movement.Start(new MoveTo(name, boatId, yard, world.Now));
+                return movement.Start(new MoveTo(name, target, boatId, destination, world.Now));
             }
 
             protected override string Arrive()
             {
-                string error = yard.Prepare();
+                string error = destination.Prepare(target);
                 if (error != null)
                     return error;
 
                 bool accepted = false;
                 try
                 {
-                    yard.Apply();
-                    accepted = yard.ResetSafeState();
+                    destination.Apply();
+                    accepted = destination.ResetSafeState();
                     if (!accepted)
                         return "Boat physics rejected the move. Restored the original position.";
-                    if (yard.PlayerAboard)
-                        yard.Recenter();
+                    if (destination.PlayerAboard)
+                        destination.Recenter();
                     string subject = boatId.HasValue ? $"boat {boatId}" : "the boat";
-                    return $"Moved {subject} to the shipyard on {name}.";
+                    return $"Moved {subject} to the {Location} on {name}.";
                 }
                 finally
                 {
                     if (!accepted)
                     {
-                        yard.Restore();
-                        if (!yard.ResetSafeState())
+                        destination.Restore();
+                        if (!destination.ResetSafeState())
                             throw new InvalidOperationException(
                                 "Could not restore the boat's safe physics state."
                             );

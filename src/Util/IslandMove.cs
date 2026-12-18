@@ -32,10 +32,16 @@ namespace SailCLI.Util
         IslandDistances Distances { get; set; }
     }
 
-    internal interface IShipyardDestination : IIslandDestination
+    internal enum BoatTarget
+    {
+        Dock,
+        Shipyard,
+    }
+
+    internal interface IBoatDestination : IIslandDestination
     {
         bool PlayerAboard { get; }
-        string Prepare();
+        string Prepare(BoatTarget target);
         void Apply();
         bool ResetSafeState();
         void Recenter();

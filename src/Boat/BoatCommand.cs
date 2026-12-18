@@ -9,6 +9,7 @@ namespace SailCLI.Boat
     {
         public static void AddHelp(List<ConsoleLine> lines)
         {
+            lines.Add("boat moveto island <island id>    Move your current boat to a dock.");
             lines.Add("boat moveto shipyard <island id>    Move your current boat to a shipyard.");
             lines.Add(
                 "boat moveto shipyard <boat id> <island id>    Move a boat by its list index."

@@ -48,7 +48,7 @@ namespace SailCLI.Tests
             IslandList.Append(world: world, shipyards: new Dictionary<int, bool>(), output: output);
             Assert.Equal("?", output[1].FourthColumn);
             Assert.Equal("?", output[2].FourthColumn);
-            Assert.Null(world.ShipyardIsland);
+            Assert.Null(world.DestinationIsland);
         }
 
         [Fact]

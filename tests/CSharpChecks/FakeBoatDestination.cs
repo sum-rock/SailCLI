@@ -5,7 +5,7 @@ using SailCLI.Util;
 
 namespace SailCLI.Tests
 {
-    internal sealed class FakeShipyard : IShipyardDestination
+    internal sealed class FakeBoatDestination : IBoatDestination
     {
         public bool PlayerAboard { get; set; }
         public bool CanMove { get; set; } = true;
@@ -15,11 +15,14 @@ namespace SailCLI.Tests
         public string Error { get; set; }
         public bool RejectMove { get; set; }
         public bool ThrowOnApply { get; set; }
-        public bool AtYard { get; private set; }
+        public bool AtDestination { get; private set; }
         public List<string> Calls { get; } = new();
 
-        public string Prepare()
+        public BoatTarget? Target { get; private set; }
+
+        public string Prepare(BoatTarget target)
         {
+            Target = target;
             Calls.Add("prepare");
             return Error;
         }
@@ -27,7 +30,7 @@ namespace SailCLI.Tests
         public void Apply()
         {
             Calls.Add("apply");
-            AtYard = true;
+            AtDestination = true;
             if (ThrowOnApply)
                 throw new InvalidOperationException();
         }
@@ -35,7 +38,7 @@ namespace SailCLI.Tests
         public bool ResetSafeState()
         {
             Calls.Add("reset");
-            return !AtYard || !RejectMove;
+            return !AtDestination || !RejectMove;
         }
 
         public void Recenter() => Calls.Add("recenter");
@@ -43,7 +46,7 @@ namespace SailCLI.Tests
         public void Restore()
         {
             Calls.Add("restore");
-            AtYard = false;
+            AtDestination = false;
         }
     }
 }
