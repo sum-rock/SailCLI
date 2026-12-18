@@ -9,7 +9,7 @@ namespace SailCLI.Boat
         private sealed class MoveTo : IslandMove
         {
             public const string Usage =
-                "Usage: boat moveto island <island id> or boat moveto shipyard [boat id] <island id>.";
+                "Usage: boat moveto <island|shipyard> [boat id] <island id>.";
             private readonly IBoatDestination destination;
             private readonly BoatTarget target;
             private readonly int? boatId;
@@ -41,10 +41,7 @@ namespace SailCLI.Boat
                 )
                     return ConsoleLine.Error(Usage);
                 BoatTarget target;
-                if (
-                    args[2].Equals("island", StringComparison.OrdinalIgnoreCase)
-                    && args.Length == 4
-                )
+                if (args[2].Equals("island", StringComparison.OrdinalIgnoreCase))
                     target = BoatTarget.Dock;
                 else if (args[2].Equals("shipyard", StringComparison.OrdinalIgnoreCase))
                     target = BoatTarget.Shipyard;
