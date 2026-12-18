@@ -71,7 +71,10 @@ namespace SailCLI
                     GUI.DrawTexture(row, Texture2D.whiteTexture);
                 }
 
-                GUI.color = line.IsHeader ? Color.cyan : Color.white;
+                GUI.color =
+                    line.IsError ? Color.red
+                    : line.IsHeader ? Color.cyan
+                    : Color.white;
                 if (line.Name == null)
                 {
                     GUI.Label(row, line.Text, textStyle);

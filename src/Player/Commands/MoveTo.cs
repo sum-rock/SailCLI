@@ -20,7 +20,7 @@ namespace SailCLI.Player
                 this.office = office;
             }
 
-            public static string Execute(string[] args, Movement movement)
+            public static ConsoleLine Execute(string[] args, Movement movement)
             {
                 bool boarding =
                     args.Length == 4 && args[2].Equals("boat", StringComparison.OrdinalIgnoreCase);
@@ -29,23 +29,25 @@ namespace SailCLI.Player
                     || (!boarding && !args[2].Equals("island", StringComparison.OrdinalIgnoreCase))
                     || !Movement.TryIndex(args[3], out int index)
                 )
-                    return Usage;
+                    return ConsoleLine.Error(Usage);
                 var world = movement.World;
                 if (!world.IsLoaded)
-                    return "Load a world before moving the player or boat.";
+                    return ConsoleLine.Error("Load a world before moving the player or boat.");
                 if (boarding)
                     return world.MoveToBoat(index);
                 string name = index < world.IslandCount ? world.IslandName(index) : null;
                 if (name == null)
-                    return $"Unknown island index {index}. See world list islands.";
+                    return ConsoleLine.Error(
+                        $"Unknown island index {index}. See world list islands."
+                    );
                 if (!world.TryGetIsland(index, out var office))
-                    return $"Cannot load island \"{name}\".";
+                    return ConsoleLine.Error($"Cannot load island \"{name}\".");
                 if (office == null)
-                    return $"Island \"{name}\" has no trade office.";
+                    return ConsoleLine.Error($"Island \"{name}\" has no trade office.");
                 return movement.Start(new MoveTo(name, office, world.Now));
             }
 
-            protected override string Arrive()
+            protected override ConsoleLine Arrive()
             {
                 foreach (float distance in new[] { 2f, 2.5f, 1.5f, 3f })
                 {
@@ -54,10 +56,14 @@ namespace SailCLI.Player
                         case Placement.Moved:
                             return $"Moved to the trade office on {name}.";
                         case Placement.CannotDisembark:
-                            return "Could not disembark. Leave the boat and try again.";
+                            return ConsoleLine.Error(
+                                "Could not disembark. Leave the boat and try again."
+                            );
                     }
                 }
-                return $"No clear standing space in front of the trade office on {name}.";
+                return ConsoleLine.Error(
+                    $"No clear standing space in front of the trade office on {name}."
+                );
             }
         }
     }

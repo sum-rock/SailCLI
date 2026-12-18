@@ -6,7 +6,7 @@ namespace SailCLI.Player
 {
     internal static class BoatBoarding
     {
-        public static string Board(BoatRefs boat, int index)
+        public static ConsoleLine Board(BoatRefs boat, int index)
         {
             var damage = boat.GetComponent<BoatDamage>();
             var model = boat.boatModel;
@@ -15,7 +15,7 @@ namespace SailCLI.Player
             if (embark && embark.walkCollider)
                 model = embark.GetMeshParent();
             if (!boat.gameObject.activeInHierarchy || !model || !walk || (damage && damage.sunk))
-                return $"Boat {index} is unavailable.";
+                return ConsoleLine.Error($"Boat {index} is unavailable.");
             if (GameState.currentBoat == model)
                 return $"Already aboard boat {index}.";
 
@@ -26,7 +26,7 @@ namespace SailCLI.Player
                 forward.sqrMagnitude < 0.001f
                 || Vector3.Angle(model.up, Vector3.up) > controller.slopeLimit
             )
-                return $"Boat {index} is tilted too far to board.";
+                return ConsoleLine.Error($"Boat {index} is tilted too far to board.");
             var rotation = Quaternion.LookRotation(forward);
             foreach (float z in new[] { 0f, -1f, 1f, -2f, 2f, -3f, 3f })
             foreach (float x in new[] { 0f, -0.6f, 0.6f })
@@ -64,11 +64,13 @@ namespace SailCLI.Player
                         model.TransformPoint(walk.InverseTransformPoint(center))
                         - rotation * controller.center;
                     if (PlayerPlacement.Move(position, rotation) == Placement.CannotDisembark)
-                        return "Could not disembark. Leave the boat and try again.";
+                        return ConsoleLine.Error(
+                            "Could not disembark. Leave the boat and try again."
+                        );
                     return $"Moved to boat {index} ({boat.name}).";
                 }
             }
-            return $"No clear deck space on boat {index}.";
+            return ConsoleLine.Error($"No clear deck space on boat {index}.");
         }
     }
 }

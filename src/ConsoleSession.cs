@@ -84,7 +84,7 @@ namespace SailCLI
 
         public void UpdateMove()
         {
-            string result;
+            ConsoleLine? result;
             try
             {
                 result = movement.Update();
@@ -94,10 +94,10 @@ namespace SailCLI
             catch (Exception error)
             {
                 UnityEngine.Debug.LogException(error);
-                result = "Could not complete the move.";
+                result = ConsoleLine.Error("Could not complete the move.");
             }
 
-            lines.Add(result);
+            lines.Add(result.Value);
             firstLine = Math.Max(0, lines.Count - visibleLines);
             RefreshOutput();
         }
@@ -135,7 +135,9 @@ namespace SailCLI
             }
             else
             {
-                lines.Add("Unknown command. Type help to see available commands.");
+                lines.Add(
+                    ConsoleLine.Error("Unknown command. Type help to see available commands.")
+                );
             }
 
             // Keep the full latest result even if a single list exceeds the history limit.

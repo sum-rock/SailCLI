@@ -20,7 +20,7 @@ namespace SailCLI.World
             if (args.Length >= 2 && args[1].Equals("list", StringComparison.OrdinalIgnoreCase))
                 ListCommand.Execute(args, output);
             else
-                output.Add(ListCommand.Usage);
+                output.Add(ConsoleLine.Error(ListCommand.Usage));
         }
     }
 }

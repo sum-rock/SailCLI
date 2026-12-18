@@ -13,13 +13,13 @@ namespace SailCLI.Player
             lines.Add("player moveto boat <id>    Board a boat by its world list boats index.");
         }
 
-        public static string Execute(string[] args, Movement movement)
+        public static ConsoleLine Execute(string[] args, Movement movement)
         {
             if (movement.Pending)
-                return "A move is already in progress.";
+                return ConsoleLine.Error("A move is already in progress.");
             if (args.Length >= 2 && args[1].Equals("moveto", StringComparison.OrdinalIgnoreCase))
                 return MoveTo.Execute(args, movement);
-            return MoveTo.Usage;
+            return ConsoleLine.Error(MoveTo.Usage);
         }
     }
 }

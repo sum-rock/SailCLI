@@ -21,7 +21,9 @@ namespace SailCLI.Tests
             original = Destination.Distances;
         }
 
-        private string Execute(string command)
+        private string Execute(string command) => ExecuteLine(command).Text;
+
+        private ConsoleLine ExecuteLine(string command)
         {
             var args = command.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             return args[0].Equals("player", StringComparison.OrdinalIgnoreCase)
@@ -41,10 +43,33 @@ namespace SailCLI.Tests
         {
             Assert.Null(movement.Update());
             Assert.Null(movement.Update());
-            string result = movement.Update();
+            string result = movement.Update()?.Text;
             Assert.Equal(original, Destination.Distances);
             Assert.Null(movement.Update());
             return result;
+        }
+
+        [Theory]
+        [InlineData("boat moveto shipyard", true)]
+        [InlineData("boat moveto dock 1", true)]
+        [InlineData("player moveto boat 9", true)]
+        [InlineData("player moveto boat 42", false)]
+        [InlineData("boat moveto island 1", false)]
+        public void FlagsCommandErrorsWithoutColoringProgressOrSuccess(string command, bool error)
+        {
+            Assert.Equal(error, ExecuteLine(command).IsError);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void OnlyRejectedTransfersReturnAnError(bool rejected)
+        {
+            Destination.RejectMove = rejected;
+            Start();
+            Assert.Null(movement.Update());
+            Assert.Null(movement.Update());
+            Assert.Equal(rejected, movement.Update()?.IsError);
         }
 
         [Theory]
@@ -226,7 +251,7 @@ namespace SailCLI.Tests
         {
             Start();
             Destination.CanMove = false;
-            Assert.StartsWith("Cannot move the boat", movement.Update());
+            Assert.StartsWith("Cannot move the boat", movement.Update()?.Text);
             Assert.Empty(Destination.Calls);
             Assert.Equal(original, Destination.Distances);
         }
@@ -236,7 +261,7 @@ namespace SailCLI.Tests
         {
             Start();
             world.Now += 30;
-            Assert.StartsWith("Timed out loading the shipyard", movement.Update());
+            Assert.StartsWith("Timed out loading the shipyard", movement.Update()?.Text);
             Assert.Empty(Destination.Calls);
             Assert.Equal(original, Destination.Distances);
         }

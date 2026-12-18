@@ -33,13 +33,13 @@ namespace SailCLI.Boat
                 this.target = target;
             }
 
-            public static string Execute(string[] args, Movement movement)
+            public static ConsoleLine Execute(string[] args, Movement movement)
             {
                 if (
                     (args.Length != 4 && args.Length != 5)
                     || !Movement.TryIndex(args[args.Length - 1], out int index)
                 )
-                    return Usage;
+                    return ConsoleLine.Error(Usage);
                 BoatTarget target;
                 if (
                     args[2].Equals("island", StringComparison.OrdinalIgnoreCase)
@@ -49,34 +49,36 @@ namespace SailCLI.Boat
                 else if (args[2].Equals("shipyard", StringComparison.OrdinalIgnoreCase))
                     target = BoatTarget.Shipyard;
                 else
-                    return Usage;
+                    return ConsoleLine.Error(Usage);
 
                 int? boatId = null;
                 if (args.Length == 5)
                 {
                     if (!Movement.TryIndex(args[3], out int id))
-                        return Usage;
+                        return ConsoleLine.Error(Usage);
                     boatId = id;
                 }
 
                 var world = movement.World;
                 if (!world.IsLoaded)
-                    return "Load a world before moving the player or boat.";
+                    return ConsoleLine.Error("Load a world before moving the player or boat.");
 
                 string name = index < world.IslandCount ? world.IslandName(index) : null;
                 if (name == null)
-                    return $"Unknown island index {index}. See world list islands.";
+                    return ConsoleLine.Error(
+                        $"Unknown island index {index}. See world list islands."
+                    );
                 string error = world.PrepareBoatMove(index, boatId, out var destination);
                 if (error != null)
-                    return error;
+                    return ConsoleLine.Error(error);
                 return movement.Start(new MoveTo(name, target, boatId, destination, world.Now));
             }
 
-            protected override string Arrive()
+            protected override ConsoleLine Arrive()
             {
                 string error = destination.Prepare(target);
                 if (error != null)
-                    return error;
+                    return ConsoleLine.Error(error);
 
                 bool accepted = false;
                 try
@@ -84,7 +86,9 @@ namespace SailCLI.Boat
                     destination.Apply();
                     accepted = destination.ResetSafeState();
                     if (!accepted)
-                        return "Boat physics rejected the move. Restored the original position.";
+                        return ConsoleLine.Error(
+                            "Boat physics rejected the move. Restored the original position."
+                        );
                     if (destination.PlayerAboard)
                         destination.Recenter();
                     string subject = boatId.HasValue ? $"boat {boatId}" : "the boat";

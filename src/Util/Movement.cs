@@ -10,7 +10,7 @@ namespace SailCLI.Util
         float Now { get; }
         int IslandCount { get; }
         string IslandName(int index);
-        string MoveToBoat(int index);
+        ConsoleLine MoveToBoat(int index);
         string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination);
         bool TryGetIsland(int index, out ITradeOffice office);
     }
@@ -42,14 +42,14 @@ namespace SailCLI.Util
             move = null;
         }
 
-        public string Update()
+        public ConsoleLine? Update()
         {
             if (move == null)
                 return null;
 
             try
             {
-                string result = move.Update(now: World.Now);
+                var result = move.Update(now: World.Now);
                 if (result != null)
                     Cancel();
                 return result;

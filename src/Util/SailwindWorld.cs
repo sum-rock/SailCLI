@@ -13,17 +13,17 @@ namespace SailCLI.Util
         public string IslandName(int index) =>
             Refs.islands[index] ? Refs.islands[index].name : null;
 
-        public string MoveToBoat(int index)
+        public ConsoleLine MoveToBoat(int index)
         {
             if (
                 !PlayerPlacement.Available
                 || GameState.waitingForShift
                 || FloatingOriginManager.ShiftingThisFrame
             )
-                return "Cannot move the player right now.";
+                return ConsoleLine.Error("Cannot move the player right now.");
 
             string error = FindBoat(index, out var boat);
-            return error ?? BoatBoarding.Board(boat, index);
+            return error == null ? BoatBoarding.Board(boat, index) : ConsoleLine.Error(error);
         }
 
         private static string FindBoat(int index, out BoatRefs boat)

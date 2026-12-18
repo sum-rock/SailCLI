@@ -21,7 +21,9 @@ namespace SailCLI.Tests
             original = world.Distances;
         }
 
-        private string Execute(string command) =>
+        private string Execute(string command) => ExecuteLine(command).Text;
+
+        private ConsoleLine ExecuteLine(string command) =>
             PlayerCommand.Execute(
                 command.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries),
                 movement
@@ -38,10 +40,20 @@ namespace SailCLI.Tests
         {
             Assert.Null(movement.Update());
             Assert.Null(movement.Update());
-            string result = movement.Update();
+            string result = movement.Update()?.Text;
             Assert.Equal(original, world.Distances);
             Assert.Null(movement.Update());
             return result;
+        }
+
+        [Fact]
+        public void DistinguishesPlayerErrorsFromProgress()
+        {
+            Assert.True(ExecuteLine("player moveto island 3").IsError);
+            Assert.False(ExecuteLine(Command).IsError);
+            Assert.True(ExecuteLine(Command).IsError);
+            world.Now += 30;
+            Assert.True(movement.Update()?.IsError);
         }
 
         [Theory]
@@ -143,7 +155,7 @@ namespace SailCLI.Tests
             world.Now += 29f;
             Assert.Null(movement.Update());
             world.Now += 1f;
-            Assert.StartsWith("Timed out", movement.Update());
+            Assert.StartsWith("Timed out", movement.Update()?.Text);
             Assert.Empty(world.Attempts);
             Assert.Equal(original, world.Distances);
             Assert.Equal(Started, Execute(Command));
@@ -164,7 +176,7 @@ namespace SailCLI.Tests
         {
             StartLoading();
             world.CanMove = false;
-            Assert.StartsWith("Cannot move", movement.Update());
+            Assert.StartsWith("Cannot move", movement.Update()?.Text);
             Assert.Empty(world.Attempts);
             Assert.Equal(original, world.Distances);
         }

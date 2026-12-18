@@ -64,7 +64,7 @@ namespace SailCLI.Util
 
         protected abstract string Location { get; }
         protected abstract string Unavailable { get; }
-        protected abstract string Arrive();
+        protected abstract ConsoleLine Arrive();
         public string StartMessage => $"Locating the {Location} on {name}...";
 
         protected IslandMove(string name, IIslandDestination destination, float now)
@@ -80,12 +80,12 @@ namespace SailCLI.Util
                 destination.Distances = original;
         }
 
-        public string Update(float now)
+        public ConsoleLine? Update(float now)
         {
             if (!destination.CanMove)
-                return Unavailable;
+                return ConsoleLine.Error(Unavailable);
             if (now >= deadline)
-                return $"Timed out loading the {Location} on {name}.";
+                return ConsoleLine.Error($"Timed out loading the {Location} on {name}.");
 
             if (!loading)
             {

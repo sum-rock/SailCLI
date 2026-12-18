@@ -15,12 +15,12 @@ namespace SailCLI.World
                 string subject = args.Length == 3 ? args[2].ToLowerInvariant() : "";
                 if (subject != "boats" && subject != "islands")
                 {
-                    output.Add(Usage);
+                    output.Add(ConsoleLine.Error(Usage));
                     return;
                 }
                 if (!GameState.playing || GameState.currentlyLoading)
                 {
-                    output.Add($"Load a world before listing {subject}.");
+                    output.Add(ConsoleLine.Error($"Load a world before listing {subject}."));
                     return;
                 }
 
@@ -36,7 +36,7 @@ namespace SailCLI.World
 
                 if (!SaveLoadManager.instance)
                 {
-                    output.Add("Load a world before listing boats.");
+                    output.Add(ConsoleLine.Error("Load a world before listing boats."));
                     return;
                 }
 

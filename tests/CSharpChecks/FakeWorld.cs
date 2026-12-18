@@ -23,10 +23,10 @@ namespace SailCLI.Tests
         public int? SelectedBoat { get; private set; }
         public int? DestinationIsland { get; private set; }
 
-        public string MoveToBoat(int index)
+        public ConsoleLine MoveToBoat(int index)
         {
             BoardingTarget = index;
-            return index == 42 ? "Moved to boat 42." : "Unknown boat ID.";
+            return index == 42 ? "Moved to boat 42." : ConsoleLine.Error("Unknown boat ID.");
         }
 
         public string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination)
