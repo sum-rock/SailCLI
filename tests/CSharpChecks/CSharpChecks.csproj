@@ -16,6 +16,7 @@
     <Compile Include="../../src/World/Support/IslandList.cs" />
     <Compile Include="../../src/Player/PlayerCommand.cs" />
     <Compile Include="../../src/Player/Commands/MoveTo.cs" />
+    <Compile Include="../../src/Player/Support/OriginShift.cs" />
     <Compile Include="../../src/Boat/BoatCommand.cs" />
     <Compile Include="../../src/Boat/Commands/MoveTo.cs" />
     <Compile Include="../../src/Boat/Support/BoatSafety.cs" />

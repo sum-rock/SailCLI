@@ -13,6 +13,7 @@ namespace SailCLI.Util
         public virtual bool CanMove => horizon && PlayerPlacement.Available;
         public virtual bool IsReady =>
             SceneManager.GetSceneByBuildIndex(horizon.islandIndex).isLoaded
+            && !GameState.waitingForShift
             && !FloatingOriginManager.ShiftingThisFrame;
         public float Distance =>
             Vector3.Distance(horizon.GetPosition(), Refs.observerMirror.transform.position);

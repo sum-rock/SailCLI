@@ -1,4 +1,5 @@
 // Adapts Sailwind scenery, collision and player controls to the island move.
+using System.Reflection;
 using SailCLI.Util;
 using UnityEngine;
 
@@ -6,6 +7,14 @@ namespace SailCLI.Player
 {
     internal sealed class TradeOffice : IslandDestination, ITradeOffice
     {
+        private static readonly MethodInfo ShiftSmoothly = typeof(FloatingOriginManager).GetMethod(
+            "ShiftSmoothly",
+            BindingFlags.Instance | BindingFlags.NonPublic,
+            binder: null,
+            types: new[] { typeof(int), typeof(int) },
+            modifiers: null
+        );
+
         private readonly Port port;
 
         public TradeOffice(IslandHorizon horizon, Port port)
@@ -33,7 +42,49 @@ namespace SailCLI.Player
             )
                 return Placement.Blocked;
 
-            return PlayerPlacement.Move(position, rotation);
+            var result = PlayerPlacement.Move(position, rotation);
+            if (result == Placement.Moved)
+            {
+                // The scenery switcher runs before IslandHorizon refreshes this in LateUpdate.
+                horizon.currentDistance = Distance;
+                Recenter(Refs.observerMirror.transform.position);
+            }
+            return result;
+        }
+
+        private static void Recenter(Vector3 position)
+        {
+            var manager = FloatingOriginManager.instance;
+            if (
+                !manager
+                || !manager.isActiveAndEnabled
+                || manager.debugManualShifting
+                || GameState.justStarted
+            )
+                return;
+            if (
+                !OriginShift.TryPlan(
+                    position.x,
+                    position.z,
+                    manager.shiftDistance,
+                    out int x,
+                    out int z
+                )
+            )
+                return;
+
+            // Keep the game's ocean, physics and save offsets synchronized. If the private
+            // method is unavailable, Sailwind still recenters through its normal Update.
+            if (ShiftSmoothly == null)
+                return;
+            try
+            {
+                ShiftSmoothly.Invoke(manager, new object[] { x, z });
+            }
+            catch (TargetInvocationException error)
+            {
+                Debug.LogException(error.InnerException ?? error);
+            }
         }
 
         private static bool FindStandingPose(

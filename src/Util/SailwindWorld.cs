@@ -18,6 +18,7 @@ namespace SailCLI.Util
             if (
                 !SaveLoadManager.instance
                 || !PlayerPlacement.Available
+                || GameState.waitingForShift
                 || FloatingOriginManager.ShiftingThisFrame
             )
                 return "Cannot move the player right now.";
