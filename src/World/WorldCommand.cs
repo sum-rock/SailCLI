@@ -9,34 +9,27 @@ namespace SailCLI.World
     {
         public static void AddHelp(List<ConsoleLine> lines)
         {
-            lines.Add(ConsoleLine.Command("+--", "world list boats", "List boat IDs and names."));
             lines.Add(
                 ConsoleLine.Command(
-                    "|--",
+                    "world list boats",
+                    "List boat IDs and names.",
+                    startsSection: true
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command(
                     "world list islands",
                     "Offices and shipyards (x = yes, ? = unknown)."
                 )
             );
             lines.Add(
-                ConsoleLine.Command(
-                    "|--",
-                    SetTime.Syntax,
-                    "Set the global hour on the current day."
-                )
+                ConsoleLine.Command(SetTime.Syntax, "Set the global hour on the current day.")
             );
             lines.Add(
-                ConsoleLine.Command(
-                    "|--",
-                    SetWeather.Syntax,
-                    "Choose a preset or use auto to reset."
-                )
+                ConsoleLine.Command(SetWeather.Syntax, "Choose a preset or use auto to reset.")
             );
             lines.Add(
-                ConsoleLine.Command(
-                    "\\--",
-                    SetWindDirection.Syntax,
-                    "Wind from 0=N, 90=E, 180=S, 270=W."
-                )
+                ConsoleLine.Command(SetWindDirection.Syntax, "Wind from 0=N, 90=E, 180=S, 270=W.")
             );
         }
 

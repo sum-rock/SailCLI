@@ -122,7 +122,7 @@ namespace SailCLI
                     )
                 );
                 lines.Add(new ConsoleLine("[ COMMAND ]", "[ DESCRIPTION ]", help: HelpRow.Columns));
-                lines.Add(ConsoleLine.Command(">", "help", "Show this command guide."));
+                lines.Add(ConsoleLine.Command("help", "Show this command guide."));
                 PlayerCommand.AddHelp(lines);
                 BoatCommand.AddHelp(lines);
                 WorldCommand.AddHelp(lines);

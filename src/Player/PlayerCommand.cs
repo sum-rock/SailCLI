@@ -12,34 +12,23 @@ namespace SailCLI.Player
         {
             lines.Add(
                 ConsoleLine.Command(
-                    "+--",
                     "player moveto island <island id>",
-                    "Go to the island's trade office."
+                    "Go to the island's trade office.",
+                    startsSection: true
                 )
             );
             lines.Add(
                 ConsoleLine.Command(
-                    "|--",
                     "player moveto boat <boat id>",
                     "Board a boat by its listed ID."
                 )
             );
             lines.Add(
-                ConsoleLine.Command(
-                    "|--",
-                    SetStatus.Syntax,
-                    "Set one or all needs as a percentage."
-                )
+                ConsoleLine.Command(SetStatus.Syntax, "Set one or all needs as a percentage.")
             );
+            lines.Add(ConsoleLine.Command(GiveMoney.Syntax, "Add money in the selected currency."));
             lines.Add(
-                ConsoleLine.Command("|--", GiveMoney.Syntax, "Add money in the selected currency.")
-            );
-            lines.Add(
-                ConsoleLine.Command(
-                    "\\--",
-                    GiveRep.Syntax,
-                    "Add reputation in the selected region."
-                )
+                ConsoleLine.Command(GiveRep.Syntax, "Add reputation in the selected region.")
             );
         }
 

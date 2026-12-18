@@ -1,4 +1,4 @@
-// Aligns the CLI frame and command tree without relying on a fixed-width font.
+// Aligns the CLI frame and command sections without relying on a fixed-width font.
 using SailCLI.Util;
 using UnityEngine;
 
@@ -10,6 +10,7 @@ namespace SailCLI
         private readonly GUIStyle title;
         private readonly GUIStyle legend;
         private float lastWidth;
+        private float legendGap;
 
         public HelpTable(GUIStyle text)
         {
@@ -30,6 +31,7 @@ namespace SailCLI
                 cell.fontSize = Mathf.Clamp(Mathf.FloorToInt(row.width / 54f), 11, 17);
                 title.fontSize = cell.fontSize + 1;
                 legend.fontSize = cell.fontSize - 1;
+                legendGap = 0f;
             }
 
             float left = row.x + 5f;
@@ -40,7 +42,9 @@ namespace SailCLI
             if (line.Help == HelpRow.Top || line.Help == HelpRow.Bottom)
             {
                 bool top = line.Help == HelpRow.Top;
-                float gap = top ? 0f : Mathf.Min(row.width * 0.47f, legend.fontSize * 15f);
+                if (!top && legendGap == 0f)
+                    legendGap = Mathf.Ceil(legend.CalcSize(new GUIContent(line.Text)).x / 2f) + 12f;
+                float gap = top ? 0f : Mathf.Min(row.width * 0.47f, legendGap);
                 float end = top ? row.yMax : row.y;
                 // Double rules with plus-shaped corners.
                 for (int sign = -1; sign <= 1; sign += 2)
@@ -78,7 +82,9 @@ namespace SailCLI
             }
             else
             {
-                GUI.Label(new Rect(left + 5f, row.y, 34f, row.height), line.ThirdColumn, cell);
+                if (line.Help == HelpRow.SectionStart)
+                    Bar(left, row.y, right - left, 1f);
+                GUI.Label(new Rect(left + 5f, row.y, 30f, row.height), ">", cell);
                 GUI.color = Color.white;
             }
             GUI.Label(new Rect(left + 36f, row.y, split - left - 36f, row.height), line.Text, cell);

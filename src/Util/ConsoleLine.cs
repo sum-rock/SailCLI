@@ -7,6 +7,7 @@ namespace SailCLI.Util
         Top,
         Welcome,
         Columns,
+        SectionStart,
         Command,
         Bottom,
     }
@@ -40,12 +41,15 @@ namespace SailCLI.Util
             Help = help;
         }
 
-        public static ConsoleLine Command(string branch, string syntax, string description) =>
+        public static ConsoleLine Command(
+            string syntax,
+            string description,
+            bool startsSection = false
+        ) =>
             new ConsoleLine(
                 text: syntax,
                 name: description,
-                thirdColumn: branch,
-                help: HelpRow.Command
+                help: startsSection ? HelpRow.SectionStart : HelpRow.Command
             );
 
         public static ConsoleLine Error(string text) => new ConsoleLine(text: text, isError: true);
