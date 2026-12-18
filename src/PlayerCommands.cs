@@ -1,4 +1,4 @@
-// Resolves island names and IDs and manages one pending player command per console.
+// Looks up islands by index and manages one pending player command per console.
 using System;
 using System.Text.RegularExpressions;
 
@@ -27,36 +27,19 @@ namespace SailCLI
 
             var match = Regex.Match(
                 command,
-                @"^player +moveto +island +(?:""(?<target>[^""]+)""|(?<target>[^"" ]+))$",
+                @"^player +moveto +island +(?:""(?<index>[0-9]+)""|(?<index>[0-9]+))$",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
             );
-            string target = match.Groups["target"].Value.Trim();
-            if (target.Length == 0)
-                return "Usage: player moveto island \"<name|id>\"";
+            if (!int.TryParse(match.Groups["index"].Value, out int index))
+                return "Usage: player moveto island <index>. See world list islands.";
             if (!world.IsLoaded)
                 return "Load a world before moving the player.";
 
-            int selected = -1;
-            bool byIndex = int.TryParse(target, out int index);
-            for (int i = 0; i < world.IslandCount; i++)
-            {
-                string candidate = world.IslandName(i);
-                if (candidate == null)
-                    continue;
-                bool matches = byIndex
-                    ? i == index
-                    : target.Equals(candidate, StringComparison.OrdinalIgnoreCase);
-                if (!matches)
-                    continue;
-                if (selected >= 0)
-                    return $"Multiple islands named \"{target}\". Use an island ID.";
-                selected = i;
-            }
-            if (selected < 0)
-                return $"Unknown island \"{target}\". See world list islands.";
+            string name = index < world.IslandCount ? world.IslandName(index) : null;
+            if (name == null)
+                return $"Unknown island index {index}. See world list islands.";
 
-            string name = world.IslandName(selected);
-            if (!world.TryGetIsland(selected, out var office))
+            if (!world.TryGetIsland(index, out var office))
                 return $"Cannot load island \"{name}\".";
             if (office == null)
                 return $"Island \"{name}\" has no trade office.";

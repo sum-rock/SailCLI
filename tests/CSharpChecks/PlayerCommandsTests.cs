@@ -37,11 +37,10 @@ namespace SailCLI.Tests
         }
 
         [Theory]
-        [InlineData("player moveto island \"West Bay\"")]
-        [InlineData("PLAYER   MoveTo ISLAND \"west bay\"")]
+        [InlineData("PLAYER   MoveTo ISLAND 1")]
         [InlineData("player moveto island \"1\"")]
         [InlineData(Command)]
-        public void ResolvesNamesAndIds(string command)
+        public void ResolvesIslandIndex(string command)
         {
             Assert.Equal(Started, player.Execute(command));
             Assert.Null(player.Update());
@@ -51,6 +50,11 @@ namespace SailCLI.Tests
 
         [Theory]
         [InlineData("player moveto island")]
+        [InlineData("player moveto island \"West Bay\"")]
+        [InlineData("player moveto island Reef")]
+        [InlineData("player moveto island -1")]
+        [InlineData("player moveto island 1.5")]
+        [InlineData("player moveto island 2147483648")]
         [InlineData("player moveto island \"\"")]
         [InlineData("player moveto island \"   \"")]
         [InlineData("player moveto island \"West Bay")]
@@ -59,7 +63,7 @@ namespace SailCLI.Tests
         [InlineData("player moveto boat 1")]
         public void RejectsMalformedCommands(string command)
         {
-            Assert.StartsWith("Usage:", player.Execute(command));
+            Assert.StartsWith("Usage: player moveto island <index>", player.Execute(command));
             Assert.Null(player.Update());
             Assert.Equal(original, world.Distances);
         }
@@ -67,24 +71,11 @@ namespace SailCLI.Tests
         [Theory]
         [InlineData("0")]
         [InlineData("2")]
-        [InlineData("-1")]
         [InlineData("99")]
-        [InlineData("West")]
-        public void RejectsUnknownOrPartialTargets(string target)
+        public void RejectsUnknownIndexes(string target)
         {
             Assert.StartsWith("Unknown island", player.Execute("player moveto island " + target));
             Assert.Null(player.Update());
-        }
-
-        [Fact]
-        public void DuplicateNamesRequireId()
-        {
-            world.Names[3] = "WEST BAY";
-            Assert.StartsWith(
-                "Multiple islands",
-                player.Execute("player moveto island \"West Bay\"")
-            );
-            Assert.Equal(Started, player.Execute(Command));
         }
 
         [Fact]
@@ -108,7 +99,7 @@ namespace SailCLI.Tests
         {
             Assert.Equal(
                 "Island \"Reef\" has no trade office.",
-                player.Execute("player moveto island reef")
+                player.Execute("player moveto island 3")
             );
             Assert.Null(player.Update());
             Assert.Empty(world.Attempts);
@@ -135,7 +126,7 @@ namespace SailCLI.Tests
             Assert.Null(player.Update());
             Assert.Equal(
                 "A move is already in progress.",
-                player.Execute("player moveto island Reef")
+                player.Execute("player moveto island 3")
             );
             world.IsReady = true;
             Assert.Equal(Moved, Finish());

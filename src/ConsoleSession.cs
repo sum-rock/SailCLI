@@ -112,7 +112,9 @@ namespace SailCLI
             {
                 lines.Add("Welcome to " + PluginInfo.Name + ", the command console for Sailwind.");
                 lines.Add("help    Show this introduction and the available commands.");
-                lines.Add("player moveto island \"<name|id>\"    Move to the trade office.");
+                lines.Add(
+                    "player moveto island <index>    Move to the trade office by island index."
+                );
                 lines.Add("world list boats    List boat scene indexes and names.");
                 lines.Add("world list islands    List islands and mark trade offices with x.");
                 lines.Add("world list shipyards    List loaded shipyards and session IDs.");
