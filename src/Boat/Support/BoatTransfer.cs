@@ -65,7 +65,7 @@ namespace SailCLI.Boat
             }
         }
 
-        public string Prepare(BoatRefs boat, Transform release, bool playerAboard)
+        public string Prepare(BoatRefs boat, Pose release, bool playerAboard)
         {
             var hull = boat.GetComponent<Rigidbody>();
             var damage = boat.GetComponent<BoatDamage>();
@@ -121,13 +121,13 @@ namespace SailCLI.Boat
             return null;
         }
 
-        public static bool CanPlace(BoatRefs boat, Transform release)
+        public static string PlacementError(BoatRefs boat, Pose release)
         {
             if (!Finite(release.position) || !ValidRotation(release.rotation))
-                return false;
+                return "invalid release position or rotation";
             var hull = boat.GetComponent<CapsuleCollider>();
             if (!hull)
-                return false;
+                return "missing hull collider";
             var scale = boat.transform.lossyScale;
             var center = release.position + release.rotation * Vector3.Scale(hull.center, scale);
             var axis =
@@ -160,9 +160,9 @@ namespace SailCLI.Boat
                         collider.gameObject.layer
                     )
                 )
-                    return false;
+                    return $"blocked by {collider.name}";
             }
-            return true;
+            return null;
         }
 
         public void Apply() => SetBodies(restore: false);

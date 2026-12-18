@@ -56,7 +56,7 @@ namespace SailCLI.Boat
 
         private string PrepareDock()
         {
-            bool found = false;
+            string failure = null;
             foreach (var dock in Resources.FindObjectsOfTypeAll<RecoveryPort>())
             {
                 if (
@@ -67,21 +67,34 @@ namespace SailCLI.Boat
                 )
                     continue;
 
-                found = true;
-                if (
-                    !dock.boatPos
-                    || Occupied(dock.mooringFront)
-                    || Occupied(dock.mooringBack)
-                    || !BoatTransfer.CanPlace(boat, dock.boatPos)
-                )
+                var marker = dock.boatPos;
+                if (!marker)
+                {
+                    if (failure == null)
+                        failure = $"Missing dock position on {horizon.name}.";
                     continue;
+                }
 
-                return transfer.Prepare(boat, dock.boatPos, playerAboard: PlayerAboard);
+                var release = new Pose(marker.position, marker.rotation);
+                string primary =
+                    Occupied(dock.mooringFront) || Occupied(dock.mooringBack)
+                        ? "moorings occupied"
+                        : BoatTransfer.PlacementError(boat, release);
+                if (primary == null)
+                    return transfer.Prepare(boat, release, playerAboard: PlayerAboard);
+
+                // Use the fallback side from RecoveryPort.GetBoatPos even when our
+                // full hull check catches an obstruction outside its center probe.
+                release.position += marker.right * (dock.goLeft ? -12f : 12f);
+                string alternate = BoatTransfer.PlacementError(boat, release);
+                if (alternate == null)
+                    return transfer.Prepare(boat, release, playerAboard: PlayerAboard);
+
+                failure =
+                    $"No clear dock on {horizon.name}. Main spot {primary}. Alternate spot {alternate}.";
             }
 
-            return found
-                ? $"No clear dock on {horizon.name}."
-                : $"Island \"{horizon.name}\" has no dock.";
+            return failure ?? $"Island \"{horizon.name}\" has no dock.";
         }
 
         private static bool Occupied(Transform post)
@@ -117,9 +130,11 @@ namespace SailCLI.Boat
             )
                 return "The shipyard is occupied or unavailable.";
 
-            if (!BoatTransfer.CanPlace(boat, yard.shipReleasePosition))
+            var marker = yard.shipReleasePosition;
+            var release = new Pose(marker.position, marker.rotation);
+            if (BoatTransfer.PlacementError(boat, release) != null)
                 return "The shipyard release point is obstructed.";
-            return transfer.Prepare(boat, yard.shipReleasePosition, playerAboard: PlayerAboard);
+            return transfer.Prepare(boat, release, playerAboard: PlayerAboard);
         }
 
         public void Apply() => transfer.Apply();
