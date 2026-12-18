@@ -29,6 +29,54 @@ namespace SailCLI.Tests
                 movement
             );
 
+        [Theory]
+        [InlineData("player set status hunger 75", 75, 20, 30, "Set hunger to 75%.")]
+        [InlineData("player SET Status SLEEP 0", 10, 0, 30, "Set sleep to 0%.")]
+        [InlineData("player set status thirst 50", 10, 20, 50, "Set thirst to 50%.")]
+        [InlineData("player set status all 100", 100, 100, 100, "Set all needs to 100%.")]
+        public void SetsSelectedNeeds(
+            string command,
+            int hunger,
+            int sleep,
+            int thirst,
+            string message
+        )
+        {
+            var result = ExecuteLine(command);
+            Assert.False(result.IsError);
+            Assert.Equal(message, result.Text);
+            Assert.Equal((hunger, sleep, thirst), world.Needs);
+        }
+
+        [Theory]
+        [InlineData("player set")]
+        [InlineData("player set needs all 10")]
+        [InlineData("player set status food 10")]
+        [InlineData("player set status all")]
+        [InlineData("player set status all 50 extra")]
+        [InlineData("player set status all -1")]
+        [InlineData("player set status all 101")]
+        [InlineData("player set status all 1.5")]
+        [InlineData("player set status all 50%")]
+        [InlineData("player set status all 2147483648")]
+        public void RejectsInvalidStatusWithoutChangingNeeds(string command)
+        {
+            var result = ExecuteLine(command);
+            Assert.True(result.IsError);
+            Assert.StartsWith("Usage: player set status", result.Text);
+            Assert.Equal((10, 20, 30), world.Needs);
+        }
+
+        [Fact]
+        public void RequiresLoadedWorldToSetStatus()
+        {
+            world.IsLoaded = false;
+            var result = ExecuteLine("player set status all 100");
+            Assert.True(result.IsError);
+            Assert.StartsWith("Load a world", result.Text);
+            Assert.Equal((10, 20, 30), world.Needs);
+        }
+
         private void StartLoading()
         {
             Assert.Equal(Started, Execute(Command));

@@ -1,4 +1,4 @@
-// Resolves live boats and island destinations from Sailwind registries.
+// Provides access to live player needs, boats and island destinations.
 using SailCLI.Boat;
 using SailCLI.Player;
 
@@ -12,6 +12,16 @@ namespace SailCLI.Util
 
         public string IslandName(int index) =>
             Refs.islands[index] ? Refs.islands[index].name : null;
+
+        public void SetPlayerStatus(int? hunger, int? sleep, int? thirst)
+        {
+            if (hunger.HasValue)
+                PlayerNeeds.food = hunger.Value;
+            if (sleep.HasValue)
+                PlayerNeeds.sleep = sleep.Value;
+            if (thirst.HasValue)
+                PlayerNeeds.water = thirst.Value;
+        }
 
         public ConsoleLine MoveToBoat(int index)
         {

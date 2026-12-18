@@ -15,6 +15,13 @@ namespace SailCLI.Tests
 
         public string IslandName(int index) => Names[index];
 
+        public (int Hunger, int Sleep, int Thirst) Needs { get; private set; } = (10, 20, 30);
+
+        public void SetPlayerStatus(int? hunger, int? sleep, int? thirst)
+        {
+            Needs = (hunger ?? Needs.Hunger, sleep ?? Needs.Sleep, thirst ?? Needs.Thirst);
+        }
+
         public bool IslandAvailable { get; set; } = true;
 
         public FakeBoatDestination Destination { get; } = new();

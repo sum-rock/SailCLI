@@ -10,6 +10,7 @@ namespace SailCLI.Util
         float Now { get; }
         int IslandCount { get; }
         string IslandName(int index);
+        void SetPlayerStatus(int? hunger, int? sleep, int? thirst);
         ConsoleLine MoveToBoat(int index);
         string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination);
         bool TryGetIsland(int index, out ITradeOffice office);
