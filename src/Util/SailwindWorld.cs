@@ -1,4 +1,4 @@
-// Provides access to live player data, boats and island destinations.
+// Provides access to the world clock, player data, boats and island destinations.
 using SailCLI.Boat;
 using SailCLI.Player;
 
@@ -8,6 +8,14 @@ namespace SailCLI.Util
     {
         public bool IsLoaded => GameState.playing && !GameState.currentlyLoading;
         public int[] PlayerBalances => PlayerGold.currency;
+
+        public bool TrySetGlobalHour(int hour)
+        {
+            if (!Sun.sun)
+                return false;
+            Sun.sun.globalTime = hour;
+            return true;
+        }
 
         public int? GetReputation(int region)
         {

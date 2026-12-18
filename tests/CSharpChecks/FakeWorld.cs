@@ -10,6 +10,17 @@ namespace SailCLI.Tests
         public readonly string[] Names = { null, "West Bay", null, "Reef" };
         public readonly List<float> Attempts = new List<float>();
         public bool IsLoaded { get; set; } = true;
+        public bool ClockAvailable { get; set; } = true;
+        public int? GlobalHour { get; private set; }
+
+        public bool TrySetGlobalHour(int hour)
+        {
+            if (!ClockAvailable)
+                return false;
+            GlobalHour = hour;
+            return true;
+        }
+
         public int[] PlayerBalances { get; set; } = new[] { 10, 20, 30, 40 };
         public int[] Reputation { get; set; } = new[] { 10, 20, 30 };
 

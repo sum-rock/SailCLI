@@ -7,6 +7,7 @@ namespace SailCLI.Util
     internal interface IGameWorld
     {
         bool IsLoaded { get; }
+        bool TrySetGlobalHour(int hour);
         int[] PlayerBalances { get; }
         int? GetReputation(int region);
         void AddReputation(int region, int amount);

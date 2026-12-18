@@ -14,6 +14,7 @@
     <Compile Include="../../src/Util/IslandMove.cs" />
     <Compile Include="../../src/Util/Movement.cs" />
     <Compile Include="../../src/World/Support/IslandList.cs" />
+    <Compile Include="../../src/World/Commands/SetTime.cs" />
     <Compile Include="../../src/Player/PlayerCommand.cs" />
     <Compile Include="../../src/Player/Commands/MoveTo.cs" />
     <Compile Include="../../src/Player/Commands/SetStatus.cs" />
