@@ -30,7 +30,7 @@ The commands don’t map one-to-one.
 3. Type `help` and press <kbd>Enter</kbd>. Scroll with <kbd>↑</kbd> and
    <kbd>↓</kbd>. Type `clear` to erase the console history.
 
-<a href="images/sailcli.png"><img src="images/sailcli.png" width="800" alt="SailCLI showing the world list boats command in Sailwind"></a>
+<a href="images/sailcli.png"><img src="images/sailcli.png" width="800" alt="SailCLI help menu over a sailboat at sunset in Sailwind"></a>
 
 Try these commands to find your position, look up a port and check the route.
 Run each line separately.
