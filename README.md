@@ -177,19 +177,24 @@ speed of the entire simulation.
 
 ### Lists and trade
 
-| Command                      | Effect                                                                                    |
-| ---------------------------- | ----------------------------------------------------------------------------------------- |
-| `world list boats`           | Find boat names and IDs for boarding, moving and inspecting boats.                        |
-| `world list islands`         | Find island IDs, trade offices and shipyards. An `x` means present and `?` means unknown. |
-| `world list goods`           | Find trade good IDs for price comparisons.                                                |
-| `world list ports`           | Find port IDs for travel, navigation and trade.                                           |
-| `world list regions`         | Show port regions and their IDs.                                                          |
-| `world list objects`         | Show occupied object IDs and names.                                                       |
-| `world list items`           | Show item IDs, display names and prefab names.                                            |
-| `world list sails`           | Show sail IDs and names.                                                                  |
-| `world get price <good id>`  | Compare one good’s buy and sell prices across ports.                                      |
-| `world get prices <port id>` | List goods and their buy and sell prices at one port.                                     |
-| `world respawn shops`        | Refill sold or empty slots in loaded shops within 28 game miles.                          |
+| Command                      | Effect                                                             |
+| ---------------------------- | ------------------------------------------------------------------ |
+| `world list boats`           | Find boat names and IDs for boarding, moving and inspecting boats. |
+| `world list islands`         | Show each island’s ID, name and associated port IDs.               |
+| `world list goods`           | Find trade good IDs for price comparisons.                         |
+| `world list ports`           | Find port IDs for travel, navigation and trade.                    |
+| `world list regions`         | Show port regions and their IDs.                                   |
+| `world list objects`         | Show occupied object IDs and names.                                |
+| `world list items`           | Show item IDs, display names and prefab names.                     |
+| `world list sails`           | Show sail IDs and names.                                           |
+| `world get price <good id>`  | Compare one good’s buy and sell prices across ports.               |
+| `world get prices <port id>` | List goods and their buy and sell prices at one port.              |
+| `world respawn shops`        | Refill sold or empty slots in loaded shops within 28 game miles.   |
+
+In `world list islands`, the **Port ID** column lists all ports on each island,
+separated by commas. A blank cell means the island has no ports. For
+`player moveto port` and `boat moveto port`, choose one of the IDs in that
+column.
 
 Use `world get price 31` to compare prices for good 31 across ports or
 `world get prices 8` to inspect port 8. Look up IDs with `world list goods` and
@@ -199,14 +204,20 @@ good is unavailable to buy.
 
 ### CSV exports
 
-Each export writes a timestamped CSV file under `Documents/SailCLI` and prints
-the full path in the console.
+Every `world list` command has a matching `world export` command. For example,
+`world export ports` saves the IDs and names shown by `world list ports`. Each
+export writes a timestamped CSV file under `Documents/SailCLI` and prints the
+full path in the console.
 
 | Command                        | Contents                                                                                 |
 | ------------------------------ | ---------------------------------------------------------------------------------------- |
 | `world export boats`           | Boat IDs, prices, mass, durability and bilge specifications.                             |
 | `world export parts [boat id]` | Part options, installed parts, costs and mass. Omit the boat ID to export **all boats**. |
 | `world export islands`         | Coordinates, port IDs, trade offices and shipyard availability.                          |
+| `world export goods`           | Trade good IDs, display names and prefab names.                                          |
+| `world export ports`           | Port IDs and names.                                                                      |
+| `world export regions`         | Port region IDs and names.                                                               |
+| `world export sails`           | Sail IDs, display names and prefab names.                                                |
 | `world export objects`         | Occupied object IDs, names and positions.                                                |
 | `world export items`           | Item IDs, names, mass, value, category and buoyancy.                                     |
 | `world export food`            | Food properties, nutrition, portions and spoilage.                                       |
