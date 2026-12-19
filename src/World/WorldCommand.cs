@@ -22,7 +22,69 @@ namespace SailCLI.World
                     "Offices and shipyards (x = yes, ? = unknown)."
                 )
             );
+            lines.Add(
+                ConsoleLine.Command(
+                    "world list <items|ports|objects|sails|regions>",
+                    "Show names and IDs."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command("world find item <text>", "Search display and prefab names.")
+            );
+            lines.Add(ConsoleLine.Command("world get time", "Show local and global time."));
+            lines.Add(ConsoleLine.Command("world get region", "Show weather and port region."));
+            lines.Add(
+                ConsoleLine.Command("world get price <good name>", "Compare prices across ports.")
+            );
+            lines.Add(
+                ConsoleLine.Command(
+                    "world get prices <port>",
+                    "Show prices at a port by name or ID."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command("world respawn shops", "Restock empty slots within 28 miles.")
+            );
             lines.Add(ConsoleLine.Command(SpawnItem.Syntax, "Spawn an item at the crosshair."));
+            lines.Add(
+                ConsoleLine.Command(
+                    "world export <boats|islands|objects|items|food>",
+                    "Export data to CSV."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command(
+                    "world export parts [boat]",
+                    "Export parts for one boat or all."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command(
+                    "world set timescale <raw|ratio|percent> <value>",
+                    "Hours/sec, game seconds/sec or % of default."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command("world set timescale auto", "Restore the original day rate.")
+            );
+            lines.Add(
+                ConsoleLine.Command(
+                    "world set gamespeed <multiplier>",
+                    "Scale simulation speed. Normal is 1."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command(
+                    "world set wind speed <knots>",
+                    "Hold wind speed for 90 seconds."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command(
+                    "world set wind speed <calm|breeze|gale|storm>",
+                    "0, 10, 35 or 50 knots for 90 seconds."
+                )
+            );
             lines.Add(
                 ConsoleLine.Command(SetDamage.Syntax, "Toggle impact damage and daily wear.")
             );
@@ -37,48 +99,79 @@ namespace SailCLI.World
             );
         }
 
-        public static void Execute(string[] args, List<ConsoleLine> output)
+        public static void Execute(string[] args, List<ConsoleLine> output, IGameWorld world)
         {
-            if (args.Length >= 2 && args[1].Equals("list", StringComparison.OrdinalIgnoreCase))
-                ListCommand.Execute(args, output);
-            else if (
-                args.Length >= 2
-                && args[1].Equals("spawn", StringComparison.OrdinalIgnoreCase)
-            )
-                output.Add(SpawnItem.Execute(args, new SailwindWorld()));
-            else if (args.Length >= 2 && args[1].Equals("set", StringComparison.OrdinalIgnoreCase))
+            if (!world.IsLoaded)
             {
-                var world = new SailwindWorld();
-                switch (args.Length >= 3 ? args[2].ToLowerInvariant() : "")
-                {
-                    case "damage":
-                        output.Add(SetDamage.Execute(args, world));
-                        break;
-                    case "weather":
-                        output.Add(SetWeather.Execute(args, world));
-                        break;
-                    case "time":
-                        output.Add(SetTime.Execute(args, world));
-                        break;
-                    case "wind":
-                        output.Add(SetWindDirection.Execute(args, world));
-                        break;
-                    default:
-                        output.Add(
-                            ConsoleLine.Error(
-                                "Usage: world set <time|weather|wind|damage>. See help."
-                            )
-                        );
-                        break;
-                }
+                output.Add(ConsoleLine.Error("Load a world before using world commands."));
+                return;
             }
-            else
-                output.Add(
-                    ConsoleLine.Error(
-                        ListCommand.Usage
-                            + ", world spawn item or world set <time|weather|wind|damage>. See help."
+            string verb = args.Length > 1 ? args[1].ToLowerInvariant() : "";
+            string subject = args.Length > 2 ? args[2].ToLowerInvariant() : "";
+            switch (verb)
+            {
+                case "list":
+                case "find":
+                    ListCommand.Execute(args, output, world);
+                    return;
+                case "get":
+                    if (subject == "price" || subject == "prices")
+                        Trade.Execute(args, output, world, byPort: subject == "prices");
+                    else
+                        output.Add(Rates.Get(args, world, subject));
+                    return;
+                case "export":
+                    output.Add(ExportData.Execute(args, world, subject));
+                    return;
+                case "respawn":
+                    output.Add(
+                        args.Length == 3 && subject == "shops"
+                            ? world.RestockShops()
+                            : ConsoleLine.Error("Usage: world respawn shops.")
+                    );
+                    return;
+                case "spawn":
+                    output.Add(SpawnItem.Execute(args, world));
+                    return;
+                case "set":
+                    output.Add(Set(args, world, subject));
+                    return;
+                default:
+                    output.Add(
+                        ConsoleLine.Error(
+                            "Usage: world <list|find|get|set|spawn|respawn|export>. See help."
+                        )
+                    );
+                    return;
+            }
+        }
+
+        private static ConsoleLine Set(string[] args, IGameWorld world, string subject)
+        {
+            switch (subject)
+            {
+                case "damage":
+                    return SetDamage.Execute(args, world);
+                case "weather":
+                    return SetWeather.Execute(args, world);
+                case "time":
+                    return SetTime.Execute(args, world);
+                case "timescale":
+                    return Rates.Day(args, world);
+                case "gamespeed":
+                    return Rates.Game(args, world);
+                case "wind":
+                    if (
+                        args.Length >= 4
+                        && args[3].Equals("speed", StringComparison.OrdinalIgnoreCase)
                     )
-                );
+                        return Rates.WindSpeed(args, world);
+                    return SetWindDirection.Execute(args, world);
+                default:
+                    return ConsoleLine.Error(
+                        "Usage: world set <time|timescale|gamespeed|weather|wind|damage>. See help."
+                    );
+            }
         }
     }
 }

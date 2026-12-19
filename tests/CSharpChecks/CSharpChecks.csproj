@@ -11,6 +11,13 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../src/Util/ConsoleLine.cs" />
+    <Compile Include="../../src/ConsoleSession.cs" />
+    <Compile Include="../../src/Util/CsvFile.cs" />
+    <Compile Include="../../src/World/WorldCommand.cs" />
+    <Compile Include="../../src/World/Commands/ListCommand.cs" />
+    <Compile Include="../../src/World/Commands/Trade.cs" />
+    <Compile Include="../../src/World/Commands/Rates.cs" />
+    <Compile Include="../../src/World/Commands/ExportData.cs" />
     <Compile Include="../../src/Util/IslandMove.cs" />
     <Compile Include="../../src/Util/CoordinateMove.cs" />
     <Compile Include="../../src/Util/Movement.cs" />

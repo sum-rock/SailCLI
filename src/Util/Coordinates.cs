@@ -50,6 +50,9 @@ namespace SailCLI.Util
                 (Latitude - origin.Latitude) * UnitsPerDegree
             );
 
+        public static double Miles(double distance, float timeScale) =>
+            distance * timeScale / 0.514444;
+
         public static ConsoleLine Reading(bool heading, float east, float north, float timeScale)
         {
             if (heading)
@@ -65,7 +68,7 @@ namespace SailCLI.Util
                 return FormattableString.Invariant(
                     $"Distance: {distance:0.##} m ({arc:0.#####}°)."
                 );
-            double miles = distance * timeScale / 0.514444;
+            double miles = Miles(distance, timeScale);
             return FormattableString.Invariant($"Distance: {miles:0.###} miles ({arc:0.#####}°).");
         }
     }

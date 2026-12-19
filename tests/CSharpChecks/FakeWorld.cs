@@ -14,6 +14,73 @@ namespace SailCLI.Tests
         public readonly List<float> Attempts = new List<float>();
         public bool IsLoaded { get; set; } = true;
         public bool ClockAvailable { get; set; } = true;
+        public (float Local, float Global)? Clock => ClockAvailable ? (1.5f, 23.75f) : null;
+        public float? DefaultDayRate => 0.01f;
+        public float? DayRate,
+            GameSpeed,
+            WindSpeed;
+
+        public bool SetDayRate(float? rate)
+        {
+            DayRate = rate;
+            return true;
+        }
+
+        public bool SetGameSpeed(float speed)
+        {
+            GameSpeed = speed;
+            return true;
+        }
+
+        public bool SetWindSpeed(float knots)
+        {
+            WindSpeed = knots;
+            return true;
+        }
+
+        public string CurrentRegion => "Aestrin";
+        public IReadOnlyDictionary<int, bool> Shipyards => new Dictionary<int, bool>();
+
+        public IEnumerable<(int Id, string Name, string Internal)> Catalog(string kind)
+        {
+            if (kind == "items")
+            {
+                yield return (40, "Red Wine", "Bottle_Red");
+                yield return (3, "White Wine", "Bottle_White");
+            }
+            else if (kind == "goods")
+            {
+                yield return (31, "Red Wine", null);
+                yield return (2, "White Wine", null);
+            }
+            else if (kind == "ports")
+                yield return (8, "West Bay", null);
+        }
+
+        public IEnumerable<(int Id, string Name, int? Buy, int Sell)> Prices(bool byPort, int id)
+        {
+            if (byPort && id == 8)
+                yield return (31, "Red Wine", 103, 98);
+            if (!byPort && id == 31)
+                yield return (8, "West Bay", null, 98);
+        }
+
+        public bool Restocked;
+
+        public ConsoleLine RestockShops()
+        {
+            Restocked = true;
+            return "Done";
+        }
+
+        public (string Kind, int? Boat)? Exported;
+
+        public ConsoleLine Export(string kind, int? boatId)
+        {
+            Exported = (kind, boatId);
+            return "Done";
+        }
+
         public bool WeatherAvailable { get; set; } = true;
         public WeatherMode Weather { get; private set; }
         public int? WindBearing { get; private set; }

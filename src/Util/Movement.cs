@@ -12,6 +12,17 @@ namespace SailCLI.Util
     {
         bool IsLoaded { get; }
         bool TrySetGlobalHour(int hour);
+        (float Local, float Global)? Clock { get; }
+        float? DefaultDayRate { get; }
+        bool SetDayRate(float? rate);
+        bool SetGameSpeed(float speed);
+        bool SetWindSpeed(float knots);
+        string CurrentRegion { get; }
+        IReadOnlyDictionary<int, bool> Shipyards { get; }
+        IEnumerable<(int Id, string Name, string Internal)> Catalog(string kind);
+        IEnumerable<(int Id, string Name, int? Buy, int Sell)> Prices(bool byPort, int id);
+        ConsoleLine RestockShops();
+        ConsoleLine Export(string kind, int? boatId);
         bool TrySetWeather(WeatherMode mode);
         ConsoleLine SetWindDirection(int bearing);
         NeedsSnapshot? GetNeeds();

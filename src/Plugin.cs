@@ -13,7 +13,11 @@ namespace SailCLI
     [DefaultExecutionOrder(-10000)]
     public sealed class Plugin : BaseUnityPlugin
     {
-        private readonly ConsoleSession session = new ConsoleSession();
+        private readonly ConsoleSession session = new ConsoleSession(
+            new SailwindWorld(),
+            PluginInfo.Name,
+            Debug.LogException
+        );
         private bool isOpen;
         private GUIStyle textStyle;
         private HelpTable helpTable;
@@ -39,6 +43,7 @@ namespace SailCLI
         private static void ResetOverrides()
         {
             PlayerOverrides.Reset();
+            WorldRates.Reset();
             WeatherOverride.Reset();
             DamageOverride.Reset();
             BoatDrive.Set(0);
@@ -49,6 +54,8 @@ namespace SailCLI
             if (!isOpen)
                 BoatDrive.Step();
         }
+
+        private void LateUpdate() => WorldRates.UpdateWind();
 
         private void Update()
         {
