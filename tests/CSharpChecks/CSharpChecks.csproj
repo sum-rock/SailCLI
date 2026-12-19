@@ -29,6 +29,9 @@
     <Compile Include="../../src/Player/Commands/GiveRep.cs" />
     <Compile Include="../../src/Util/OriginShift.cs" />
     <Compile Include="../../src/Boat/BoatCommand.cs" />
+    <Compile Include="../../src/Boat/Commands/Condition.cs" />
+    <Compile Include="../../src/Boat/Commands/SetDrive.cs" />
+    <Compile Include="../../src/World/Commands/SetDamage.cs" />
     <Compile Include="../../src/Boat/Commands/MoveTo.cs" />
     <Compile Include="../../src/Boat/Commands/Sails.cs" />
     <Compile Include="../../src/Boat/Support/BoatSafety.cs" />

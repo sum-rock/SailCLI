@@ -129,6 +129,17 @@ namespace SailCLI.Util
             return boat ? null : "No current or last boat. Specify a boat ID.";
         }
 
+        public string FindCondition(int? boatId, out IBoatCondition condition)
+        {
+            string error = SelectBoat(boatId, out var boat);
+            condition = boat ? new BoatCondition(boat) : null;
+            return error;
+        }
+
+        public void SetDrive(float speed) => BoatDrive.Set(speed);
+
+        public bool TrySetDamageEnabled(bool enabled) => DamageOverride.TrySet(enabled);
+
         public ConsoleLine SetSails(bool unfurl)
         {
             var boat = GameState.currentBoat

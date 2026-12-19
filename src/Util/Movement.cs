@@ -29,6 +29,9 @@ namespace SailCLI.Util
         ConsoleLine MovePlayerTo(Coordinates coords);
         ConsoleLine MoveToBoat(int index);
         ConsoleLine MoveBoat(int? boatId, Coordinates? destination, bool nearby);
+        string FindCondition(int? boatId, out IBoatCondition boat);
+        void SetDrive(float speed);
+        bool TrySetDamageEnabled(bool enabled);
         ConsoleLine SetSails(bool unfurl);
         string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination);
         bool TryGetIsland(int index, out ITradeOffice office);

@@ -23,6 +23,9 @@ namespace SailCLI.World
                 )
             );
             lines.Add(
+                ConsoleLine.Command(SetDamage.Syntax, "Toggle impact damage and daily wear.")
+            );
+            lines.Add(
                 ConsoleLine.Command(SetTime.Syntax, "Set the global hour on the current day.")
             );
             lines.Add(
@@ -42,6 +45,9 @@ namespace SailCLI.World
                 var world = new SailwindWorld();
                 switch (args.Length >= 3 ? args[2].ToLowerInvariant() : "")
                 {
+                    case "damage":
+                        output.Add(SetDamage.Execute(args, world));
+                        break;
                     case "weather":
                         output.Add(SetWeather.Execute(args, world));
                         break;
@@ -53,7 +59,9 @@ namespace SailCLI.World
                         break;
                     default:
                         output.Add(
-                            ConsoleLine.Error("Usage: world set <time|weather|wind>. See help.")
+                            ConsoleLine.Error(
+                                "Usage: world set <time|weather|wind|damage>. See help."
+                            )
                         );
                         break;
                 }
@@ -61,7 +69,7 @@ namespace SailCLI.World
             else
                 output.Add(
                     ConsoleLine.Error(
-                        ListCommand.Usage + " or world set <time|weather|wind>. See help."
+                        ListCommand.Usage + " or world set <time|weather|wind|damage>. See help."
                     )
                 );
         }

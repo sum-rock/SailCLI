@@ -1,5 +1,6 @@
 // Captures keyboard input for the console and draws it over Sailwind.
 using BepInEx;
+using SailCLI.Boat;
 using SailCLI.Util;
 using SailCLI.World;
 using UnityEngine;
@@ -23,15 +24,28 @@ namespace SailCLI
         private static void SceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (mode == LoadSceneMode.Single)
-                WeatherOverride.Reset();
+                ResetOverrides();
             ShipyardIndex.SceneLoaded(scene, mode);
         }
 
         private void OnDisable()
         {
             SceneManager.sceneLoaded -= SceneLoaded;
-            WeatherOverride.Reset();
+            ResetOverrides();
             session.CancelMove();
+        }
+
+        private static void ResetOverrides()
+        {
+            WeatherOverride.Reset();
+            DamageOverride.Reset();
+            BoatDrive.Set(0);
+        }
+
+        private void FixedUpdate()
+        {
+            if (!isOpen)
+                BoatDrive.Step();
         }
 
         private void Update()

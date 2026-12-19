@@ -72,6 +72,34 @@ namespace SailCLI.Tests
 
         public FakeBoatDestination Destination { get; } = new();
         public bool Aboard { get; set; } = true;
+        public int? LastBoat { get; set; } = 77;
+        public FakeBoatCondition Condition { get; } = new();
+        public float Drive { get; private set; }
+        public bool DamageEnabled { get; private set; } = true;
+        public bool OverrideAvailable { get; set; } = true;
+
+        public void SetDrive(float speed) => Drive = speed;
+
+        public bool TrySetDamageEnabled(bool enabled)
+        {
+            if (!OverrideAvailable)
+                return false;
+            DamageEnabled = enabled;
+            return true;
+        }
+
+        public string FindCondition(int? boatId, out IBoatCondition boat)
+        {
+            boat = null;
+            SelectedBoat = boatId ?? (Aboard ? 42 : LastBoat);
+            if (!SelectedBoat.HasValue)
+                return "No current or last boat.";
+            if (SelectedBoat != 42 && SelectedBoat != 77 && SelectedBoat != 40)
+                return "Unknown boat ID.";
+            boat = Condition;
+            return null;
+        }
+
         public int? BoardingTarget { get; private set; }
         public int? SelectedBoat { get; private set; }
         public int? DestinationIsland { get; private set; }
