@@ -160,7 +160,7 @@ namespace SailCLI.Util
                 "shipyard",
                 "port_ids",
             };
-            var shipyards = Shipyards;
+            var shipyards = ShipyardIndex.Snapshot();
             for (int i = 0; i < IslandCount; i++)
             {
                 var island = Refs.islands[i];
@@ -170,17 +170,20 @@ namespace SailCLI.Util
                 var center = horizon && horizon.overrideCenter ? horizon.overrideCenter : island;
                 var coords = FloatingOriginManager.instance.GetGlobeCoords(center);
                 var ports = new List<int>();
-                if (horizon && Port.ports != null)
-                    foreach (var port in Port.ports)
-                        if (IsIslandPort(port, horizon))
-                            ports.Add(port.portIndex);
+                bool hasOffice = false;
+                foreach (var port in IslandPorts(horizon))
+                {
+                    ports.Add(port.portIndex);
+                    if (port.GetComponent<IslandMissionOffice>())
+                        hasOffice = true;
+                }
                 yield return new object[]
                 {
                     i,
                     IslandName(i),
                     coords.z,
                     coords.x,
-                    HasTradeOffice(i),
+                    hasOffice,
                     shipyards.TryGetValue(i, out bool yard) ? yard : (bool?)null,
                     string.Join(" ", ports),
                 };

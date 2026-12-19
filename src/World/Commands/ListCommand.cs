@@ -51,7 +51,7 @@ namespace SailCLI.World
                 }
                 if (kind == "islands")
                 {
-                    IslandList.Append(world, world.Shipyards, output);
+                    IslandList.Append(world, output);
                     return;
                 }
                 int start = output.Count;

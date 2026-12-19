@@ -18,7 +18,6 @@ namespace SailCLI.Util
         bool SetGameSpeed(float speed);
         bool SetWindSpeed(float knots);
         string CurrentRegion { get; }
-        IReadOnlyDictionary<int, bool> Shipyards { get; }
         IEnumerable<(int Id, string Name, string Internal)> Catalog(string kind);
         IEnumerable<(int Id, string Name, int? Buy, int Sell)> Prices(bool byPort, int id);
         ConsoleLine RestockShops();
@@ -39,6 +38,7 @@ namespace SailCLI.Util
         IIslandDestination[] SceneryAt(Coordinates coords, bool nearby);
         int IslandCount { get; }
         string IslandName(int index);
+        IEnumerable<int> IslandPortIds(int index);
         void SetNeeds(int? hunger, int? sleep, int? thirst);
         ConsoleLine GetCoordinates();
         ConsoleLine Measure(bool heading, string kind, int target);
@@ -54,7 +54,6 @@ namespace SailCLI.Util
         string PrepareBoatMove(int portId, int? boatId, out IBoatDestination destination);
         string PortName(int portId);
         bool TryGetPortOffice(int portId, out ITradeOffice office);
-        bool HasTradeOffice(int islandId);
     }
 
     internal sealed class Movement

@@ -19,7 +19,7 @@ namespace SailCLI.World
             lines.Add(
                 ConsoleLine.Command(
                     "world list islands",
-                    "Offices and shipyards (x = yes, ? = unknown)."
+                    "Show island IDs, names and associated port IDs."
                 )
             );
             lines.Add(

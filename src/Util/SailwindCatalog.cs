@@ -18,8 +18,6 @@ namespace SailCLI.Util
 
         public bool SetWindSpeed(float knots) => WorldRates.SetWindSpeed(knots);
 
-        public IReadOnlyDictionary<int, bool> Shipyards => ShipyardIndex.Snapshot();
-
         private const BindingFlags PrivateInstance = BindingFlags.NonPublic | BindingFlags.Instance;
 
         private static string RegionName(PortRegion region)

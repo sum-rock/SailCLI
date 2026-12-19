@@ -39,7 +39,6 @@ namespace SailCLI.Tests
         }
 
         public string CurrentRegion => "Aestrin";
-        public IReadOnlyDictionary<int, bool> Shipyards => new Dictionary<int, bool>();
 
         public IEnumerable<(int Id, string Name, string Internal)> Catalog(string kind)
         {
@@ -308,7 +307,8 @@ namespace SailCLI.Tests
                 _ => null,
             };
 
-        public bool HasTradeOffice(int islandId) => IslandAvailable && islandId == 1;
+        public IEnumerable<int> IslandPortIds(int index) =>
+            index == 1 ? new[] { 3, 8 } : Array.Empty<int>();
 
         public bool TryGetPortOffice(int portId, out ITradeOffice office)
         {
