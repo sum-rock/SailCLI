@@ -8,8 +8,8 @@ namespace SailCLI.Player
     {
         private static class GiveRep
         {
-            public const string Syntax = "player give rep <alankh|emerald|aestrin> <amount>";
-            public const string LevelSyntax = "player set level <alankh|emerald|aestrin> <0-10>";
+            public const string Syntax = "player give rep <region id> <amount>";
+            public const string LevelSyntax = "player set level <region id> <0-10>";
             private const string Usage = "Usage: " + Syntax + ". Enter a positive whole number.";
             private const int MaxReputation = 999999;
 
@@ -30,10 +30,9 @@ namespace SailCLI.Player
                 )
                     return ConsoleLine.Error(usage);
 
-                string name = args[3].ToLowerInvariant();
-                int region = Array.IndexOf(Regions, name);
-                if (region < 0)
+                if (!Movement.TryIndex(args[3], out int region) || region >= Regions.Length)
                     return ConsoleLine.Error(usage);
+                string name = Regions[region];
                 if (!world.IsLoaded)
                     return ConsoleLine.Error("Load a world before changing reputation.");
 

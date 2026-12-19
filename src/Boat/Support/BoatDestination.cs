@@ -1,4 +1,4 @@
-// Finds a dock or shipyard on the requested island and rechecks the original boat before moving.
+// Finds the requested port’s dock or its island’s shipyard and rechecks the original boat before moving.
 using SailCLI.Util;
 using UnityEngine;
 
@@ -6,13 +6,15 @@ namespace SailCLI.Boat
 {
     internal sealed class BoatDestination : IslandDestination, IBoatDestination
     {
+        private readonly Port port;
         private readonly BoatRefs boat;
         private readonly BoatVisibility visibility;
         private BoatTransfer transfer;
 
-        public BoatDestination(IslandHorizon horizon, BoatRefs boat)
+        public BoatDestination(IslandHorizon horizon, Port port, BoatRefs boat)
             : base(horizon)
         {
+            this.port = port;
             this.boat = boat;
             visibility = new BoatVisibility(boat);
             PlayerAboard = IsCurrentBoat;
@@ -31,8 +33,8 @@ namespace SailCLI.Boat
         {
             get
             {
-                if (!horizon)
-                    return "The destination island is no longer loaded.";
+                if (!horizon || !port)
+                    return "The destination port is no longer loaded.";
                 if (!boat)
                     return "The selected boat is no longer loaded.";
                 if (IsCurrentBoat != PlayerAboard)
@@ -64,7 +66,7 @@ namespace SailCLI.Boat
                     !dock
                     || !dock.gameObject.scene.isLoaded
                     || !dock.gameObject.activeInHierarchy
-                    || !SailwindWorld.IsIslandPort(dock.parentPort, horizon)
+                    || dock.parentPort != port
                 )
                     continue;
 
@@ -72,7 +74,7 @@ namespace SailCLI.Boat
                 if (!marker)
                 {
                     if (failure == null)
-                        failure = $"Missing dock position on {horizon.name}.";
+                        failure = $"Missing dock position at {port.GetPortName()}.";
                     continue;
                 }
 
@@ -92,10 +94,10 @@ namespace SailCLI.Boat
                     return transfer.Prepare(boat, release, playerAboard: PlayerAboard);
 
                 failure =
-                    $"No clear dock on {horizon.name}. Main spot {primary}. Alternate spot {alternate}.";
+                    $"No clear dock at {port.GetPortName()}. Main spot {primary}. Alternate spot {alternate}.";
             }
 
-            return failure ?? $"Island \"{horizon.name}\" has no dock.";
+            return failure ?? $"Port \"{port.GetPortName()}\" has no dock.";
         }
 
         private static bool Occupied(Transform post)

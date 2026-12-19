@@ -12,8 +12,8 @@ namespace SailCLI.Player
         {
             lines.Add(
                 ConsoleLine.Command(
-                    "player moveto island <island id>",
-                    "Go to the island's trade office.",
+                    "player moveto port <port id>",
+                    "Go to the port's trade office.",
                     startsSection: true
                 )
             );
@@ -57,13 +57,28 @@ namespace SailCLI.Player
             lines.Add(
                 ConsoleLine.Command(PlayerNeeds.WalkSpeed, "Set walking speed. Normal is 1.")
             );
-            lines.Add(ConsoleLine.Command(GiveMoney.SetSyntax, "Replace a currency balance."));
-            lines.Add(ConsoleLine.Command(GiveRep.LevelSyntax, "Set a regional reputation level."));
+            lines.Add(
+                ConsoleLine.Command(
+                    GiveMoney.SetSyntax,
+                    "Set balance. 0 lions, 1 dragons, 2 crowns, 3 gold."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command(
+                    GiveRep.LevelSyntax,
+                    "Set level. 0 Al'Ankh, 1 Emerald, 2 Aestrin."
+                )
+            );
             lines.Add(ConsoleLine.Command(HeldItem.Cook, "Cook the held food."));
             lines.Add(ConsoleLine.Command(HeldItem.Smoke, "Smoke the held food."));
-            lines.Add(ConsoleLine.Command(GiveMoney.Syntax, "Add money in the selected currency."));
             lines.Add(
-                ConsoleLine.Command(GiveRep.Syntax, "Add reputation in the selected region.")
+                ConsoleLine.Command(
+                    GiveMoney.Syntax,
+                    "Add money. 0 lions, 1 dragons, 2 crowns, 3 gold."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command(GiveRep.Syntax, "Add rep. 0 Al'Ankh, 1 Emerald, 2 Aestrin.")
             );
         }
 

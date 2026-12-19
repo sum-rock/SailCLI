@@ -8,13 +8,12 @@ namespace SailCLI.Boat
     {
         private sealed class MoveTo : IslandMove
         {
-            public const string Usage =
-                "Usage: boat moveto <island|shipyard> [boat id] <island id>.";
+            public const string Usage = "Usage: boat moveto <port|shipyard> [boat id] <port id>.";
             private readonly IBoatDestination destination;
             private readonly BoatTarget target;
             private readonly int? boatId;
             protected override string Location =>
-                $"the {(target == BoatTarget.Dock ? "dock" : "shipyard")} on {name}";
+                $"the {(target == BoatTarget.Dock ? "dock" : "shipyard")} at {name}";
             private string Subject => boatId.HasValue ? $"boat {boatId}" : "the boat";
             protected override string Unavailable =>
                 $"Cannot move {Subject}. {destination.UnavailableReason}";
@@ -41,7 +40,7 @@ namespace SailCLI.Boat
                 )
                     return ConsoleLine.Error(Usage);
                 BoatTarget target;
-                if (args[2].Equals("island", StringComparison.OrdinalIgnoreCase))
+                if (args[2].Equals("port", StringComparison.OrdinalIgnoreCase))
                     target = BoatTarget.Dock;
                 else if (args[2].Equals("shipyard", StringComparison.OrdinalIgnoreCase))
                     target = BoatTarget.Shipyard;
@@ -60,11 +59,9 @@ namespace SailCLI.Boat
                 if (!world.IsLoaded)
                     return ConsoleLine.Error("Load a world before moving the player or boat.");
 
-                string name = index < world.IslandCount ? world.IslandName(index) : null;
+                string name = world.PortName(index);
                 if (name == null)
-                    return ConsoleLine.Error(
-                        $"Unknown island index {index}. See world list islands."
-                    );
+                    return ConsoleLine.Error($"Unknown port ID {index}. See world list ports.");
                 string error = world.PrepareBoatMove(index, boatId, out var destination);
                 if (error != null)
                     return ConsoleLine.Error(error);

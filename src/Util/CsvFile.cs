@@ -10,6 +10,21 @@ namespace SailCLI.Util
 {
     internal static class CsvFile
     {
+        public static IEnumerable<object[]> CatalogRows(
+            string kind,
+            IEnumerable<(int Id, string Name, string Internal)> entries
+        )
+        {
+            bool includePrefab = kind == "goods" || kind == "sails";
+            yield return includePrefab
+                ? new object[] { "id", "name", "prefab" }
+                : new object[] { "id", "name" };
+            foreach (var entry in entries.OrderBy(row => row.Id))
+                yield return includePrefab
+                    ? new object[] { entry.Id, entry.Name, entry.Internal }
+                    : new object[] { entry.Id, entry.Name };
+        }
+
         public static string Write(string directory, string kind, IEnumerable<object[]> rows)
         {
             var data = new StringBuilder();

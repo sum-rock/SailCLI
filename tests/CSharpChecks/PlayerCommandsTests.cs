@@ -8,9 +8,9 @@ namespace SailCLI.Tests
 {
     public sealed class PlayerCommandsTests
     {
-        private const string Command = "player moveto island 1";
-        private const string Started = "Locating the trade office on West Bay...";
-        private const string Moved = "Moved to the trade office on West Bay.";
+        private const string Command = "player moveto port 8";
+        private const string Started = "Locating the trade office at West Bay...";
+        private const string Moved = "Moved to the trade office at West Bay.";
         private readonly FakeWorld world = new();
         private readonly Movement movement;
         private readonly IslandDistances original;
@@ -100,11 +100,12 @@ namespace SailCLI.Tests
         }
 
         [Theory]
-        [InlineData("lions", 35, 20, 30, 40)]
-        [InlineData("Dragons", 10, 45, 30, 40)]
-        [InlineData("CROWNS", 10, 20, 55, 40)]
-        [InlineData("gold", 10, 20, 30, 65)]
+        [InlineData(0, "lions", 35, 20, 30, 40)]
+        [InlineData(1, "dragons", 10, 45, 30, 40)]
+        [InlineData(2, "crowns", 10, 20, 55, 40)]
+        [InlineData(3, "gold", 10, 20, 30, 65)]
         public void AddsMoneyOnlyToSelectedCurrency(
+            int id,
             string currency,
             int lions,
             int dragons,
@@ -112,22 +113,24 @@ namespace SailCLI.Tests
             int gold
         )
         {
-            var result = ExecuteLine($"player GIVE Money {currency} 25");
+            var result = ExecuteLine($"player GIVE Money {id} 25");
             Assert.False(result.IsError);
-            Assert.Contains($"Added 25 {currency.ToLowerInvariant()}", result.Text);
+            Assert.Contains($"Added 25 {currency}", result.Text);
             Assert.Equal(new[] { lions, dragons, crowns, gold }, world.PlayerBalances);
         }
 
         [Theory]
         [InlineData("player give")]
         [InlineData("player give gold lions 1")]
-        [InlineData("player give money silver 1")]
-        [InlineData("player give money lions")]
-        [InlineData("player give money lions 5 extra")]
-        [InlineData("player give money lions 0")]
-        [InlineData("player give money lions -1")]
-        [InlineData("player give money lions 1.5")]
-        [InlineData("player give money lions 2147483648")]
+        [InlineData("player give money lions 1")]
+        [InlineData("player give money 4 1")]
+        [InlineData("player give money -1 1")]
+        [InlineData("player give money 0")]
+        [InlineData("player give money 0 5 extra")]
+        [InlineData("player give money 0 0")]
+        [InlineData("player give money 0 -1")]
+        [InlineData("player give money 0 1.5")]
+        [InlineData("player give money 0 2147483648")]
         public void RejectsInvalidMoneyCommands(string command)
         {
             var result = ExecuteLine(command);
@@ -139,15 +142,15 @@ namespace SailCLI.Tests
         [Fact]
         public void PreventsBalanceOverflow()
         {
-            Assert.False(ExecuteLine("player give money lions 2147483637").IsError);
-            Assert.True(ExecuteLine("player give money lions 1").IsError);
+            Assert.False(ExecuteLine("player give money 0 2147483637").IsError);
+            Assert.True(ExecuteLine("player give money 0 1").IsError);
             Assert.Equal(int.MaxValue, world.PlayerBalances[0]);
         }
 
         [Fact]
         public void RequiresLoadedWorldAndAvailableBalance()
         {
-            const string command = "player give money crowns 10";
+            const string command = "player give money 2 10";
             world.IsLoaded = false;
             Assert.True(ExecuteLine(command).IsError);
             Assert.Equal(30, world.PlayerBalances[2]);
@@ -159,32 +162,35 @@ namespace SailCLI.Tests
         }
 
         [Theory]
-        [InlineData("alankh", 35, 20, 30)]
-        [InlineData("Emerald", 10, 45, 30)]
-        [InlineData("AESTRIN", 10, 20, 55)]
+        [InlineData(0, "alankh", 35, 20, 30)]
+        [InlineData(1, "emerald", 10, 45, 30)]
+        [InlineData(2, "aestrin", 10, 20, 55)]
         public void AddsReputationOnlyInSelectedRegion(
+            int id,
             string region,
             int alankh,
             int emerald,
             int aestrin
         )
         {
-            var result = ExecuteLine($"player GIVE Rep {region} 25");
+            var result = ExecuteLine($"player GIVE Rep {id} 25");
             Assert.False(result.IsError);
-            Assert.Contains($"Added 25 reputation in {region.ToLowerInvariant()}", result.Text);
+            Assert.Contains($"Added 25 reputation in {region}", result.Text);
             Assert.Equal(new[] { alankh, emerald, aestrin }, world.Reputation);
         }
 
         [Theory]
         [InlineData("player give rep")]
-        [InlineData("player give rep emerald")]
-        [InlineData("player give rep medi 20")]
+        [InlineData("player give rep 1")]
+        [InlineData("player give rep emerald 20")]
+        [InlineData("player give rep 3 20")]
+        [InlineData("player give rep -1 20")]
         [InlineData("player give rep all 20")]
-        [InlineData("player give rep alankh 1 extra")]
-        [InlineData("player give rep alankh 0")]
-        [InlineData("player give rep alankh -10")]
-        [InlineData("player give rep alankh 1.5")]
-        [InlineData("player give rep alankh 2147483648")]
+        [InlineData("player give rep 0 1 extra")]
+        [InlineData("player give rep 0 0")]
+        [InlineData("player give rep 0 -10")]
+        [InlineData("player give rep 0 1.5")]
+        [InlineData("player give rep 0 2147483648")]
         public void RejectsInvalidReputationCommands(string command)
         {
             var result = ExecuteLine(command);
@@ -199,16 +205,16 @@ namespace SailCLI.Tests
             world.Reputation[2] = 999990;
             Assert.Equal(
                 "Added 9 reputation in aestrin. Total: 999999.",
-                Execute("player give rep aestrin 2147483647")
+                Execute("player give rep 2 2147483647")
             );
-            Assert.Contains("already at the maximum", Execute("player give rep aestrin 1"));
+            Assert.Contains("already at the maximum", Execute("player give rep 2 1"));
             Assert.Equal(999999, world.Reputation[2]);
         }
 
         [Fact]
         public void RequiresLoadedWorldAndAvailableReputation()
         {
-            const string command = "player give rep emerald 100";
+            const string command = "player give rep 1 100";
             world.IsLoaded = false;
             Assert.True(ExecuteLine(command).IsError);
             Assert.Equal(20, world.Reputation[1]);
@@ -237,7 +243,7 @@ namespace SailCLI.Tests
         [Fact]
         public void DistinguishesPlayerErrorsFromProgress()
         {
-            Assert.True(ExecuteLine("player moveto island 3").IsError);
+            Assert.True(ExecuteLine("player moveto port 3").IsError);
             Assert.False(ExecuteLine(Command).IsError);
             Assert.True(ExecuteLine(Command).IsError);
             world.Now += 30;
@@ -245,10 +251,10 @@ namespace SailCLI.Tests
         }
 
         [Theory]
-        [InlineData("PLAYER   MoveTo ISLAND 1")]
-        [InlineData("player moveto island \"1\"")]
+        [InlineData("PLAYER   MoveTo PORT 8")]
+        [InlineData("player moveto port \"8\"")]
         [InlineData(Command)]
-        public void ResolvesIslandIndex(string command)
+        public void ResolvesPortId(string command)
         {
             Assert.Equal(Started, Execute(command));
             Assert.Null(movement.Update());
@@ -257,32 +263,34 @@ namespace SailCLI.Tests
         }
 
         [Theory]
-        [InlineData("player moveto island")]
-        [InlineData("player moveto island \"West Bay\"")]
-        [InlineData("player moveto island Reef")]
-        [InlineData("player moveto island -1")]
-        [InlineData("player moveto island 1.5")]
-        [InlineData("player moveto island 2147483648")]
-        [InlineData("player moveto island \"\"")]
-        [InlineData("player moveto island \"   \"")]
-        [InlineData("player moveto island \"West Bay")]
-        [InlineData("player moveto island West Bay")]
-        [InlineData("player moveto island \"1\" extra")]
+        [InlineData("player moveto island 1")]
+        [InlineData("player moveto port")]
+        [InlineData("player moveto port \"West Bay\"")]
+        [InlineData("player moveto port Reef")]
+        [InlineData("player moveto port -1")]
+        [InlineData("player moveto port 1.5")]
+        [InlineData("player moveto port 2147483648")]
+        [InlineData("player moveto port \"\"")]
+        [InlineData("player moveto port \"   \"")]
+        [InlineData("player moveto port \"West Bay")]
+        [InlineData("player moveto port West Bay")]
+        [InlineData("player moveto port \"8\" extra")]
         [InlineData("player moveto boat foo")]
         public void RejectsMalformedCommands(string command)
         {
-            Assert.StartsWith("Usage: player moveto island <index>", Execute(command));
+            Assert.StartsWith("Usage: player moveto port <port id>", Execute(command));
             Assert.Null(movement.Update());
             Assert.Equal(original, world.Distances);
         }
 
         [Theory]
         [InlineData("0")]
+        [InlineData("1")]
         [InlineData("2")]
         [InlineData("99")]
         public void RejectsUnknownIndexes(string target)
         {
-            Assert.StartsWith("Unknown island", Execute("player moveto island " + target));
+            Assert.StartsWith("Unknown port", Execute("player moveto port " + target));
             Assert.Null(movement.Update());
         }
 
@@ -298,14 +306,17 @@ namespace SailCLI.Tests
         public void UnavailableIslandReportsLoadFailure()
         {
             world.IslandAvailable = false;
-            Assert.Equal("Cannot load island \"West Bay\".", Execute(Command));
+            Assert.Equal("Cannot load port \"West Bay\".", Execute(Command));
             Assert.Null(movement.Update());
         }
 
         [Fact]
         public void MissingOfficeDoesNotStartLoading()
         {
-            Assert.Equal("Island \"Reef\" has no trade office.", Execute("player moveto island 3"));
+            Assert.Equal(
+                "Port \"Reef Harbor\" has no trade office.",
+                Execute("player moveto port 3")
+            );
             Assert.Null(movement.Update());
             Assert.Empty(world.Attempts);
             Assert.Equal(original, world.Distances);
@@ -329,7 +340,7 @@ namespace SailCLI.Tests
             Assert.Null(movement.Update());
             world.IsReady = false;
             Assert.Null(movement.Update());
-            Assert.Equal("A move is already in progress.", Execute("player moveto island 3"));
+            Assert.Equal("A move is already in progress.", Execute("player moveto port 3"));
             world.IsReady = true;
             Assert.Equal(Moved, Finish());
             Assert.Single(world.Attempts);

@@ -1,4 +1,4 @@
-// Checks island table output without requiring loaded island scenery.
+// Checks island and port IDs without loading scenery.
 using System.Collections.Generic;
 using SailCLI.Util;
 using SailCLI.World;
@@ -8,47 +8,30 @@ namespace SailCLI.Tests
 {
     public sealed class IslandListTests
     {
-        [Theory]
-        [InlineData(true, false, "x", "")]
-        [InlineData(false, true, "", "x")]
-        public void MarksShipyardsIndependentlyOfTradeOffices(
-            bool westBay,
-            bool reef,
-            string first,
-            string second
-        )
+        [Fact]
+        public void ListsAllPortIdsInOneColumnAndKeepsIslandsWithoutPorts()
         {
             var world = new FakeWorld { IsReady = false };
             var output = new List<ConsoleLine>();
-            var shipyards = new Dictionary<int, bool> { [1] = westBay, [3] = reef };
-            IslandList.Append(world: world, shipyards: shipyards, output: output);
+            WorldCommand.Execute(new[] { "world", "list", "islands" }, output, world);
 
             Assert.Equal(3, output.Count);
             Assert.True(output[0].IsHeader);
-            Assert.Equal("Shipyard", output[0].FourthColumn);
-            Assert.Equal(first, output[1].FourthColumn);
-            Assert.Equal(second, output[2].FourthColumn);
-            Assert.Equal("Trade office", output[0].ThirdColumn);
             Assert.Equal(
-                ("1", "West Bay", "x"),
+                ("Index", "Name", "Port ID"),
+                (output[0].Text, output[0].Name, output[0].ThirdColumn)
+            );
+            Assert.Equal(
+                ("1", "West Bay", "3, 8"),
                 (output[1].Text, output[1].Name, output[1].ThirdColumn)
             );
             Assert.Equal(
                 ("3", "Reef", ""),
                 (output[2].Text, output[2].Name, output[2].ThirdColumn)
             );
+            Assert.All(output, row => Assert.Null(row.FourthColumn));
+            Assert.Null(world.DestinationPort);
             Assert.Empty(world.Attempts);
-        }
-
-        [Fact]
-        public void UnseenIslandsAreUnknownWithoutLoadingScenery()
-        {
-            var world = new FakeWorld();
-            var output = new List<ConsoleLine>();
-            IslandList.Append(world: world, shipyards: new Dictionary<int, bool>(), output: output);
-            Assert.Equal("?", output[1].FourthColumn);
-            Assert.Equal("?", output[2].FourthColumn);
-            Assert.Null(world.DestinationIsland);
         }
 
         [Fact]
@@ -57,7 +40,7 @@ namespace SailCLI.Tests
             var world = new FakeWorld();
             System.Array.Clear(world.Names);
             var output = new List<ConsoleLine>();
-            IslandList.Append(world: world, shipyards: new Dictionary<int, bool>(), output: output);
+            IslandList.Append(world, output);
             Assert.Equal("No islands found.", Assert.Single(output).Text);
         }
     }

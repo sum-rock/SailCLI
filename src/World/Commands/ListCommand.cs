@@ -8,16 +8,30 @@ namespace SailCLI.World
 {
     internal static partial class WorldCommand
     {
-        private static string Query(string[] args) =>
-            args.Length <= 3 ? "" : string.Join(" ", args, 3, args.Length - 3).Trim('"').Trim();
-
         private static class ListCommand
         {
+            private static readonly string[] Kinds =
+            {
+                "boats",
+                "islands",
+                "items",
+                "goods",
+                "ports",
+                "objects",
+                "sails",
+                "regions",
+            };
+
+            public static bool Supports(string kind) => Kinds.Contains(kind);
+
             public static void Execute(string[] args, List<ConsoleLine> output, IGameWorld world)
             {
                 bool search = args[1].Equals("find", StringComparison.OrdinalIgnoreCase);
                 string kind = args.Length > 2 ? args[2].ToLowerInvariant() : "";
-                string query = Query(args);
+                string query =
+                    args.Length <= 3
+                        ? ""
+                        : string.Join(" ", args, 3, args.Length - 3).Trim('"').Trim();
                 if (search)
                 {
                     if (kind != "item" || query.Length == 0)
@@ -27,30 +41,16 @@ namespace SailCLI.World
                     }
                     kind = "items";
                 }
-                else if (
-                    args.Length != 3
-                    || !new[]
-                    {
-                        "boats",
-                        "islands",
-                        "items",
-                        "ports",
-                        "objects",
-                        "sails",
-                        "regions",
-                    }.Contains(kind)
-                )
+                else if (args.Length != 3 || !Supports(kind))
                 {
                     output.Add(
-                        ConsoleLine.Error(
-                            "Usage: world list <boats|islands|items|ports|objects|sails|regions>."
-                        )
+                        ConsoleLine.Error($"Usage: world list <{string.Join("|", Kinds)}>.")
                     );
                     return;
                 }
                 if (kind == "islands")
                 {
-                    IslandList.Append(world, world.Shipyards, output);
+                    IslandList.Append(world, output);
                     return;
                 }
                 int start = output.Count;

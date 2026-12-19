@@ -18,7 +18,6 @@ namespace SailCLI.Util
         bool SetGameSpeed(float speed);
         bool SetWindSpeed(float knots);
         string CurrentRegion { get; }
-        IReadOnlyDictionary<int, bool> Shipyards { get; }
         IEnumerable<(int Id, string Name, string Internal)> Catalog(string kind);
         IEnumerable<(int Id, string Name, int? Buy, int Sell)> Prices(bool byPort, int id);
         ConsoleLine RestockShops();
@@ -36,13 +35,13 @@ namespace SailCLI.Util
         int? GetReputation(int region);
         void AddReputation(int region, int amount);
         float Now { get; }
-        IEnumerable<(int Id, string Name)> Boats();
         IIslandDestination[] SceneryAt(Coordinates coords, bool nearby);
         int IslandCount { get; }
         string IslandName(int index);
+        IEnumerable<int> IslandPortIds(int index);
         void SetNeeds(int? hunger, int? sleep, int? thirst);
         ConsoleLine GetCoordinates();
-        ConsoleLine Measure(bool heading, string kind, string target);
+        ConsoleLine Measure(bool heading, string kind, int target);
         ConsoleLine MovePlayerToObject(int index);
         ConsoleLine MovePlayerUp(float meters);
         ConsoleLine MovePlayerTo(Coordinates coords);
@@ -52,8 +51,9 @@ namespace SailCLI.Util
         void SetDrive(float speed);
         bool TrySetDamageEnabled(bool enabled);
         ConsoleLine SetSails(bool unfurl);
-        string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination);
-        bool TryGetIsland(int index, out ITradeOffice office);
+        string PrepareBoatMove(int portId, int? boatId, out IBoatDestination destination);
+        string PortName(int portId);
+        bool TryGetPortOffice(int portId, out ITradeOffice office);
     }
 
     internal sealed class Movement
@@ -79,33 +79,6 @@ namespace SailCLI.Util
             if (target.Length >= 2 && target[0] == '"' && target[target.Length - 1] == '"')
                 target = target.Substring(1, target.Length - 2);
             return int.TryParse(target, NumberStyles.None, CultureInfo.InvariantCulture, out index);
-        }
-
-        public static bool TryBoatId(IGameWorld world, string selector, out int index)
-        {
-            if (TryIndex(selector, out index))
-                return true;
-            if (!world.IsLoaded || string.IsNullOrWhiteSpace(selector))
-                return false;
-
-            // Match a whole name or a distinct word in the registered name. Never guess between boats.
-            int? match = null;
-            foreach (var boat in world.Boats())
-            {
-                if (
-                    !string.Equals(boat.Name, selector, StringComparison.OrdinalIgnoreCase)
-                    && !Array.Exists(
-                        boat.Name.Split(' ', '_', '-', '(', ')'),
-                        word => word.Equals(selector, StringComparison.OrdinalIgnoreCase)
-                    )
-                )
-                    continue;
-                if (match.HasValue)
-                    return false;
-                match = boat.Id;
-            }
-            index = match.GetValueOrDefault();
-            return match.HasValue;
         }
 
         public ConsoleLine AtCoordinates(Coordinates coords, bool nearby, Func<ConsoleLine> arrive)

@@ -35,13 +35,13 @@ don’t map one-to-one.
 <a href="images/sailcli.png"><img src="images/sailcli.png" width="800" alt="SailCLI help menu over a sailboat at sunset in Sailwind"></a>
 
 Try these commands to find your position, look up a port and check the route.
-Run each line separately.
+Run each line separately. Replace `8` with an ID from `world list ports`.
 
 ```text
 player get coords
 world list ports
-player get heading port Gold Rock City
-player get distance port Gold Rock City
+player get heading port 8
+player get distance port 8
 ```
 
 ## Command reference
@@ -58,21 +58,20 @@ boat’s bilge to 20% of capacity, while `boat set water 20` sets it to 20 units
 
 #### Navigation
 
-| Command                                       | Effect                                                       |
-| --------------------------------------------- | ------------------------------------------------------------ |
-| `player get coords`                           | Show latitude and longitude.                                 |
-| `player get distance <type> <target>`         | Show distance from you in game miles and degrees.            |
-| `player get heading <type> <target>`          | Show the compass bearing from you to the target.             |
-| `player moveto island <island id>`            | Move to the island’s trade office. The island must have one. |
-| `player moveto boat <boat id>`                | Board a boat by its numeric ID.                              |
-| `player moveto object <object id>`            | Move to an object from `world list objects`.                 |
-| `player moveto coords <latitude> <longitude>` | Move to decimal coordinates.                                 |
-| `player moveto up [meters]`                   | Move straight up to get unstuck. Defaults to 5 meters.       |
+| Command                                       | Effect                                                   |
+| --------------------------------------------- | -------------------------------------------------------- |
+| `player get coords`                           | Show latitude and longitude.                             |
+| `player get distance <type> <id>`             | Show distance from you in game miles and degrees.        |
+| `player get heading <type> <id>`              | Show the compass bearing from you to the target.         |
+| `player moveto port <port id>`                | Move to the selected port’s trade office, if it has one. |
+| `player moveto boat <boat id>`                | Board a boat by its numeric ID.                          |
+| `player moveto object <object id>`            | Move to an object from `world list objects`.             |
+| `player moveto coords <latitude> <longitude>` | Move to decimal coordinates.                             |
+| `player moveto up [meters]`                   | Move straight up to get unstuck. Defaults to 5 meters.   |
 
-For distance and heading, use `island` or `object` with an ID, `boat` with an ID
-or unique name, or `port` with an ID or full name. Port names can contain
-spaces. For both player and boat moves, enter latitude first (26 to 46), then
-longitude (−12 to 32). Use a decimal point for fractions.
+For distance and heading, use `island`, `boat`, `port` or `object` with a
+numeric ID. For both player and boat moves, enter latitude first (26 to 46),
+then longitude (−12 to 32). Use a decimal point for fractions.
 
 #### Needs and movement
 
@@ -88,16 +87,22 @@ leaves debts, protein and vitamins unchanged.
 
 #### Money and reputation
 
-| Command                                 | Effect                                                   |
-| --------------------------------------- | -------------------------------------------------------- |
-| `player give money <currency> <amount>` | Add a positive whole amount to your balance.             |
-| `player set money <currency> <amount>`  | Replace the balance with a whole amount of zero or more. |
-| `player give rep <region> <amount>`     | Add a positive whole number of reputation points.        |
-| `player set level <region> <0-10>`      | Set reputation to the threshold for a regional level.    |
+| Command                                    | Effect                                                   |
+| ------------------------------------------ | -------------------------------------------------------- |
+| `player give money <currency id> <amount>` | Add a positive whole amount to your balance.             |
+| `player set money <currency id> <amount>`  | Replace the balance with a whole amount of zero or more. |
+| `player give rep <region id> <amount>`     | Add a positive whole number of reputation points.        |
+| `player set level <region id> <0-10>`      | Set reputation to the threshold for a regional level.    |
 
-Use `lions`, `dragons`, `crowns` or `gold` for currency and `alankh`, `emerald`
-or `aestrin` for region. For example, `player give money dragons 50` adds 50
-dragons. `player set money dragons 50` leaves you with exactly 50.
+| ID  | Currency | Region  |
+| --- | -------- | ------- |
+| 0   | Lions    | Al'Ankh |
+| 1   | Dragons  | Emerald |
+| 2   | Crowns   | Aestrin |
+| 3   | Gold     | —       |
+
+For example, `player give money 1 50` adds 50 dragons. `player set money 1 50`
+leaves you with exactly 50.
 
 #### Items and food
 
@@ -111,37 +116,44 @@ dragons. `player set money dragons 50` leaves you with exactly 50.
 
 ### Boats
 
-Use `world list boats` to find an ID. Where you see `[boat]`, you can use an ID
-or a unique single-word name such as `cog`. Omit it to select your current boat
-or the last one you were aboard. Where you see `[boat id]`, use a numeric ID or
-omit it to select the current boat.
+Use `world list ports` for travel destinations and `world list boats` for boat
+IDs. Ports and islands have separate IDs. A single island can have multiple
+ports.
+
+For example, `player moveto port 8` takes you to the trade office at port 8.
+`boat moveto port 40 8` docks boat 40 at that port. Use `boat moveto port 8` to
+dock your current boat. For dock and shipyard moves, you must be aboard if you
+omit the boat ID.
+
+For moves to the player or coordinates and for condition and ownership commands,
+omitting the boat ID selects the current boat or the last one you were aboard.
 
 #### Moving boats
 
-| Command                                                     | Effect                                                                                                 |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `boat moveto island [boat id] <island id>`                  | Dock at the selected island.                                                                           |
-| `boat moveto shipyard [boat id] <island id>`                | Move to the selected island’s shipyard.                                                                |
-| `boat moveto player [boat]`                                 | Bring the boat to your position on the water and place you on deck. Leave your current boat first.     |
-| `boat moveto coords [boat] <latitude> <longitude> [nearby]` | Move to coordinates. Add `nearby` to include other owned boats within 100 meters of the selected boat. |
+| Command                                                        | Effect                                                                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `boat moveto port [boat id] <port id>`                         | Dock at the selected port, if it has a recovery dock.                                                  |
+| `boat moveto shipyard [boat id] <port id>`                     | Move to the shipyard on the selected port’s island.                                                    |
+| `boat moveto player [boat id]`                                 | Bring the boat to your position on the water and place you on deck. Leave your current boat first.     |
+| `boat moveto coords [boat id] <latitude> <longitude> [nearby]` | Move to coordinates. Add `nearby` to include other owned boats within 100 meters of the selected boat. |
 
-For example, `boat moveto coords cog 32 4.5 nearby` moves the cog and nearby
+For example, `boat moveto coords 40 32 4.5 nearby` moves boat 40 and nearby
 owned boats together. If a boat is moored or otherwise blocked, SailCLI cancels
 the group move and identifies the blocked boat.
 
 #### Sails, propulsion and condition
 
-| Command                               | Effect                                                                                |
-| ------------------------------------- | ------------------------------------------------------------------------------------- |
-| `boat sails set`                      | Unfurl all sails on your current boat.                                                |
-| `boat sails strike`                   | Furl all sails on your current boat.                                                  |
-| `boat set drive <speed>`              | Use W/S for forward and reverse while holding the wheel. Set speed to `0` to disable. |
-| `boat get damage [boat]`              | Show hull damage as a percentage.                                                     |
-| `boat set damage [boat] <0-100>`      | Set hull damage. Use `0` to repair the hull.                                          |
-| `boat get water [boat]`               | Show bilge water and capacity.                                                        |
-| `boat set water [boat] <amount>`      | Set bilge water in units or as a percentage. A full bilge can sink the boat.          |
-| `boat set owned [boat] <true\|false>` | Grant or remove ownership.                                                            |
-| `world set damage <on\|off>`          | Enable or disable impact damage and daily wear for all boats.                         |
+| Command                                  | Effect                                                                                |
+| ---------------------------------------- | ------------------------------------------------------------------------------------- |
+| `boat sails set`                         | Unfurl all sails on your current boat.                                                |
+| `boat sails strike`                      | Furl all sails on your current boat.                                                  |
+| `boat set drive <speed>`                 | Use W/S for forward and reverse while holding the wheel. Set speed to `0` to disable. |
+| `boat get damage [boat id]`              | Show hull damage as a percentage.                                                     |
+| `boat set damage [boat id] <0-100>`      | Set hull damage. Use `0` to repair the hull.                                          |
+| `boat get water [boat id]`               | Show bilge water and capacity.                                                        |
+| `boat set water [boat id] <amount>`      | Set bilge water in units or as a percentage. A full bilge can sink the boat.          |
+| `boat set owned [boat id] <true\|false>` | Grant or remove ownership.                                                            |
+| `world set damage <on\|off>`             | Enable or disable impact damage and daily wear for all boats.                         |
 
 ### Time and weather
 
@@ -165,35 +177,36 @@ speed of the entire simulation.
 
 ### Lists and trade
 
-| Command                   | Effect                                                                                    |
-| ------------------------- | ----------------------------------------------------------------------------------------- |
-| `world list boats`        | Find boat names and IDs for boarding, moving and inspecting boats.                        |
-| `world list islands`      | Find island IDs, trade offices and shipyards. An `x` means present and `?` means unknown. |
-| `world list ports`        | Find port IDs and names for navigation and trade.                                         |
-| `world list regions`      | Show port regions and their IDs.                                                          |
-| `world list objects`      | Show occupied object IDs and names.                                                       |
-| `world list items`        | Show item IDs, display names and prefab names.                                            |
-| `world list sails`        | Show sail IDs and names.                                                                  |
-| `world get price <good>`  | Compare one good’s buy and sell prices across ports.                                      |
-| `world get prices <port>` | List goods and their buy and sell prices at one port.                                     |
-| `world respawn shops`     | Refill sold or empty slots in loaded shops within 28 game miles.                          |
+| Command                      | Effect                                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------- |
+| `world list boats`           | Find boat names and IDs for boarding, moving and inspecting boats.                        |
+| `world list islands`         | Find island IDs, trade offices and shipyards. An `x` means present and `?` means unknown. |
+| `world list goods`           | Find trade good IDs for price comparisons.                                                |
+| `world list ports`           | Find port IDs for travel, navigation and trade.                                           |
+| `world list regions`         | Show port regions and their IDs.                                                          |
+| `world list objects`         | Show occupied object IDs and names.                                                       |
+| `world list items`           | Show item IDs, display names and prefab names.                                            |
+| `world list sails`           | Show sail IDs and names.                                                                  |
+| `world get price <good id>`  | Compare one good’s buy and sell prices across ports.                                      |
+| `world get prices <port id>` | List goods and their buy and sell prices at one port.                                     |
+| `world respawn shops`        | Refill sold or empty slots in loaded shops within 28 game miles.                          |
 
-Use `world get price north fish` to compare ports or
-`world get prices Gold Rock City` to inspect one market. Prices use internal
-game values. A dash in the buy column means the good is unavailable to buy. Both
-commands accept names or IDs. Trade good IDs can differ from the item IDs used
-for spawning.
+Use `world get price 31` to compare prices for good 31 across ports or
+`world get prices 8` to inspect port 8. Look up IDs with `world list goods` and
+`world list ports`. Trade good IDs can differ from the item IDs used for
+spawning. Prices use internal game values. A dash in the buy column means the
+good is unavailable to buy.
 
 ### CSV exports
 
 Each export writes a timestamped CSV file under `Documents/SailCLI` and prints
 the full path in the console.
 
-| Command                     | Contents                                                                              |
-| --------------------------- | ------------------------------------------------------------------------------------- |
-| `world export boats`        | Boat IDs, prices, mass, durability and bilge specifications.                          |
-| `world export parts [boat]` | Part options, installed parts, costs and mass. Omit the boat to export **all boats**. |
-| `world export islands`      | Coordinates, port IDs, trade offices and shipyard availability.                       |
-| `world export objects`      | Occupied object IDs, names and positions.                                             |
-| `world export items`        | Item IDs, names, mass, value, category and buoyancy.                                  |
-| `world export food`         | Food properties, nutrition, portions and spoilage.                                    |
+| Command                        | Contents                                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------------------------- |
+| `world export boats`           | Boat IDs, prices, mass, durability and bilge specifications.                             |
+| `world export parts [boat id]` | Part options, installed parts, costs and mass. Omit the boat ID to export **all boats**. |
+| `world export islands`         | Coordinates, port IDs, trade offices and shipyard availability.                          |
+| `world export objects`         | Occupied object IDs, names and positions.                                                |
+| `world export items`           | Item IDs, names, mass, value, category and buoyancy.                                     |
+| `world export food`            | Food properties, nutrition, portions and spoilage.                                       |

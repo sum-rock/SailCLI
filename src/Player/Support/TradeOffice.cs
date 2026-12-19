@@ -1,4 +1,4 @@
-// Adapts Sailwind scenery, collision and player controls to the island move.
+// Adapts Sailwind scenery, collision and player controls to the port move.
 using SailCLI.Util;
 using UnityEngine;
 

@@ -1,5 +1,6 @@
 // Provides access to the world clock, player data, boats and island destinations.
 using System.Collections.Generic;
+using System.Linq;
 using SailCLI.Boat;
 using SailCLI.Player;
 using SailCLI.World;
@@ -114,7 +115,7 @@ namespace SailCLI.Util
             return error == null ? BoatBoarding.Board(boat, index) : ConsoleLine.Error(error);
         }
 
-        public IEnumerable<(int Id, string Name)> Boats()
+        private static IEnumerable<(int Id, string Name)> Boats()
         {
             var objects = SaveLoadManager.instance
                 ? SaveLoadManager.instance.GetCurrentObjects()
@@ -179,7 +180,7 @@ namespace SailCLI.Util
             return sails.Result();
         }
 
-        public string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination)
+        public string PrepareBoatMove(int portId, int? boatId, out IBoatDestination destination)
         {
             destination = null;
             BoatRefs boat;
@@ -197,36 +198,68 @@ namespace SailCLI.Util
             }
             if (!boat || !PlayerPlacement.Available)
                 return "Cannot move the boat right now.";
-            var horizon = Refs.islands[index].GetComponent<IslandHorizon>();
+            var port = PortAt(portId);
+            var horizon = PortHorizon(port);
             if (!horizon)
-                return $"Cannot load island {index}.";
-            destination = new BoatDestination(horizon, boat);
+                return $"Cannot load port {portId}.";
+            destination = new BoatDestination(horizon, port, boat);
             return null;
         }
 
-        public static bool IsIslandPort(Port port, IslandHorizon horizon) =>
-            port
-            && (
-                port.transform.IsChildOf(horizon.transform)
-                || (horizon.economy && port.island == horizon.economy)
-            );
+        private static Port PortAt(int id) =>
+            Port.ports != null && id >= 0 && id < Port.ports.Length ? Port.ports[id] : null;
 
-        public bool TryGetIsland(int index, out ITradeOffice office)
+        public string PortName(int portId)
+        {
+            var port = PortAt(portId);
+            return port ? port.GetPortName() ?? port.name : null;
+        }
+
+        private static IslandHorizon PortHorizon(Port port)
+        {
+            if (!port)
+                return null;
+            var parent = port.GetComponentInParent<IslandHorizon>();
+            if (parent || !port.island || Refs.islands == null)
+                return parent;
+            foreach (var island in Refs.islands)
+            {
+                var horizon = island ? island.GetComponent<IslandHorizon>() : null;
+                if (horizon && horizon.economy == port.island)
+                    return horizon;
+            }
+            return null;
+        }
+
+        public bool TryGetPortOffice(int portId, out ITradeOffice office)
         {
             office = null;
-            var island = Refs.islands[index];
-            var horizon = island.GetComponent<IslandHorizon>();
-            if (!horizon || Port.ports == null)
+            var port = PortAt(portId);
+            var horizon = PortHorizon(port);
+            if (!horizon)
                 return false;
-            foreach (var port in Port.ports)
-            {
-                if (IsIslandPort(port, horizon) && port.GetComponent<IslandMissionOffice>())
-                {
-                    office = new TradeOffice(horizon: horizon, port: port);
-                    break;
-                }
-            }
+            if (port.GetComponent<IslandMissionOffice>())
+                office = new TradeOffice(horizon, port);
             return true;
         }
+
+        private static IEnumerable<Port> IslandPorts(IslandHorizon horizon)
+        {
+            if (!horizon || Port.ports == null)
+                yield break;
+            foreach (var port in Port.ports)
+                if (
+                    port
+                    && (
+                        port.transform.IsChildOf(horizon.transform)
+                        || (horizon.economy && port.island == horizon.economy)
+                    )
+                )
+                    yield return port;
+        }
+
+        public IEnumerable<int> IslandPortIds(int index) =>
+            IslandPorts(Refs.islands[index].GetComponent<IslandHorizon>())
+                .Select(port => port.portIndex);
     }
 }

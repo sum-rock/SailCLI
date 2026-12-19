@@ -11,25 +11,20 @@ namespace SailCLI.World
             {
                 if (kind == "parts" && args.Length > 3)
                 {
-                    if (!Movement.TryBoatId(world, Query(args), out int id))
-                        return ConsoleLine.Error("Use a boat ID or unique boat name.");
+                    if (args.Length != 4 || !Movement.TryIndex(args[3], out int id))
+                        return ConsoleLine.Error(
+                            "Usage: world export parts [boat id]. Use a numeric ID from world list boats."
+                        );
                     return world.Export(kind, id);
                 }
-                if (args.Length == 3)
-                {
-                    switch (kind)
-                    {
-                        case "boats":
-                        case "islands":
-                        case "objects":
-                        case "items":
-                        case "food":
-                        case "parts":
-                            return world.Export(kind, null);
-                    }
-                }
+                if (
+                    args.Length == 3
+                    && (ListCommand.Supports(kind) || kind == "food" || kind == "parts")
+                )
+                    return world.Export(kind, null);
+
                 return ConsoleLine.Error(
-                    "Usage: world export <boats|islands|objects|items|food|parts [boat]>."
+                    "Usage: world export <list type>, world export food or world export parts [boat id]. See help."
                 );
             }
         }

@@ -1,4 +1,4 @@
-// Lists registered islands in index order using the same office lookup as player moveto.
+// Lists registered islands in index order with their port IDs.
 using System.Collections.Generic;
 using SailCLI.Util;
 
@@ -6,11 +6,7 @@ namespace SailCLI.World
 {
     internal static class IslandList
     {
-        public static void Append(
-            IGameWorld world,
-            IReadOnlyDictionary<int, bool> shipyards,
-            List<ConsoleLine> output
-        )
+        public static void Append(IGameWorld world, List<ConsoleLine> output)
         {
             int start = output.Count;
             for (int index = 0; index < world.IslandCount; index++)
@@ -20,26 +16,13 @@ namespace SailCLI.World
                     continue;
 
                 if (output.Count == start)
-                    output.Add(
-                        new ConsoleLine(
-                            text: "Index",
-                            name: "Name",
-                            thirdColumn: "Trade office",
-                            fourthColumn: "Shipyard",
-                            isHeader: true
-                        )
-                    );
+                    output.Add(new ConsoleLine("Index", "Name", "Port ID", isHeader: true));
 
-                bool known = shipyards.TryGetValue(index, out bool hasShipyard);
-                bool hasOffice = world.TryGetIsland(index, out var office) && office != null;
                 output.Add(
                     new ConsoleLine(
-                        text: index.ToString(),
-                        name: name,
-                        thirdColumn: hasOffice ? "x" : "",
-                        fourthColumn: !known ? "?"
-                            : hasShipyard ? "x"
-                            : ""
+                        index.ToString(),
+                        name,
+                        string.Join(", ", world.IslandPortIds(index))
                     )
                 );
             }

@@ -39,7 +39,6 @@ namespace SailCLI.Tests
         }
 
         public string CurrentRegion => "Aestrin";
-        public IReadOnlyDictionary<int, bool> Shipyards => new Dictionary<int, bool>();
 
         public IEnumerable<(int Id, string Name, string Internal)> Catalog(string kind)
         {
@@ -176,10 +175,6 @@ namespace SailCLI.Tests
         public void AddReputation(int region, int amount) => Reputation[region] += amount;
 
         public float Now { get; set; } = 50f;
-        public (int Id, string Name)[] RegisteredBoats = { (40, "Boat_Cog"), (80, "Junk") };
-
-        public IEnumerable<(int Id, string Name)> Boats() => RegisteredBoats;
-
         public IIslandDestination[] Scenery { get; set; } = Array.Empty<IIslandDestination>();
 
         public IIslandDestination[] SceneryAt(Coordinates coords, bool nearby) => Scenery;
@@ -229,7 +224,7 @@ namespace SailCLI.Tests
 
         public int? BoardingTarget { get; private set; }
         public int? SelectedBoat { get; private set; }
-        public int? DestinationIsland { get; private set; }
+        public int? DestinationPort { get; private set; }
 
         public Coordinates? TargetCoords { get; private set; }
         public float? Height { get; private set; }
@@ -237,7 +232,7 @@ namespace SailCLI.Tests
 
         public ConsoleLine GetCoordinates() => "Latitude and longitude: 36 0";
 
-        public ConsoleLine Measure(bool heading, string kind, string target) =>
+        public ConsoleLine Measure(bool heading, string kind, int target) =>
             $"{(heading ? "heading" : "distance")} {kind} {target}";
 
         public ConsoleLine MovePlayerTo(Coordinates coords)
@@ -288,7 +283,7 @@ namespace SailCLI.Tests
             return sails.Result();
         }
 
-        public string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination)
+        public string PrepareBoatMove(int portId, int? boatId, out IBoatDestination destination)
         {
             destination = null;
             if (!boatId.HasValue && !Aboard)
@@ -296,16 +291,28 @@ namespace SailCLI.Tests
             if (boatId.HasValue && boatId != 42 && boatId != 77)
                 return "Unknown boat ID.";
 
-            DestinationIsland = index;
+            DestinationPort = portId;
             SelectedBoat = boatId ?? 42;
             Destination.PlayerAboard = Aboard && SelectedBoat == 42;
             destination = Destination;
             return null;
         }
 
-        public bool TryGetIsland(int index, out ITradeOffice office)
+        // Two ports share an island. Only West Bay has a trade office.
+        public string PortName(int portId) =>
+            portId switch
+            {
+                8 => "West Bay",
+                3 => "Reef Harbor",
+                _ => null,
+            };
+
+        public IEnumerable<int> IslandPortIds(int index) =>
+            index == 1 ? new[] { 3, 8 } : Array.Empty<int>();
+
+        public bool TryGetPortOffice(int portId, out ITradeOffice office)
         {
-            office = IslandAvailable && index == 1 ? this : null;
+            office = IslandAvailable && portId == 8 ? this : null;
             return IslandAvailable;
         }
 
