@@ -12,15 +12,15 @@
 > for the resulting work remain my own.
 
 SailCLI adds an in-game command console to **Sailwind**. Check your position,
-strike every sail on your boat, compare prices across ports or change the wind
-without leaving the game.
+strike every sail on your boat, compare prices across ports, instantly move to a
+specified trade office, or change the wind.
 
 **A note about NANDCommand.**
 [NANDCommand](https://github.com/NANDbrew/NANDCommand) is the usual choice for
-console commands in Sailwind. You probably want to use that one instead, since
-that's the community favorite. If you're looking for something different, give
-this a try! I have my own weird preferences about how commands should read and
-behave, so I built SailCLI independently of NANDCommand’s code. The commands
+console commands in Sailwind. Since it's the community favorite, you probably
+want to use NANDCommand instead. But if you're looking for something different,
+give this a try! I have my own weird preferences about how commands should read
+and behave, so I built SailCLI independently of NANDCommand’s code. The commands
 don’t map one-to-one.
 
 ## Getting started
