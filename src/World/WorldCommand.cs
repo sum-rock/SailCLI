@@ -47,6 +47,12 @@ namespace SailCLI.World
             );
             lines.Add(
                 ConsoleLine.Command(
+                    "world export <goods|ports|sails|regions>",
+                    "Export IDs and names to CSV."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command(
                     "world export parts [boat id]",
                     "Export parts for one boat or all."
                 )

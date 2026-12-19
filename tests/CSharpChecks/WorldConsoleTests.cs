@@ -83,6 +83,8 @@ namespace SailCLI.Tests
         [InlineData("respawn shops extra")]
         [InlineData("export ../items")]
         [InlineData("export items extra")]
+        [InlineData("export ports 8")]
+        [InlineData("export sails extra")]
         [InlineData("export parts gloriana")]
         [InlineData("export parts BOAT dhow small (10)")]
         [InlineData("export parts 10 20")]
@@ -144,17 +146,52 @@ namespace SailCLI.Tests
             Assert.True(world.Restocked);
         }
 
-        [Fact]
-        public void ExportUsesOptionalBoatId()
+        [Theory]
+        [InlineData("boats")]
+        [InlineData("islands")]
+        [InlineData("items")]
+        [InlineData("goods")]
+        [InlineData("ports")]
+        [InlineData("objects")]
+        [InlineData("sails")]
+        [InlineData("regions")]
+        public void EveryListHasAnExport(string kind)
         {
-            foreach (
-                string kind in new[] { "boats", "items", "parts", "objects", "islands", "food" }
-            )
-            {
-                Run("world export " + kind);
-                Assert.Equal(kind, world.Exported.Value.Kind);
-                Assert.Null(world.Exported.Value.Boat);
-            }
+            Assert.False(Run("world list " + kind).IsError);
+            Assert.False(Run("world export " + kind).IsError);
+            Assert.Equal(kind, world.Exported.Value.Kind);
+            Assert.Null(world.Exported.Value.Boat);
+        }
+
+        [Theory]
+        [InlineData("ports", false)]
+        [InlineData("regions", false)]
+        [InlineData("goods", true)]
+        [InlineData("sails", true)]
+        public void CatalogExportsKeepListIdsAndColumns(string kind, bool prefab)
+        {
+            var entries = new[] { (84, "Zulu", "Z_prefab"), (3, "Alpha", "A_prefab") };
+            var rows = CsvFile.CatalogRows(kind, entries).ToArray();
+            Assert.Equal(
+                prefab ? new object[] { "id", "name", "prefab" } : new object[] { "id", "name" },
+                rows[0]
+            );
+            Assert.Equal(
+                prefab ? new object[] { 3, "Alpha", "A_prefab" } : new object[] { 3, "Alpha" },
+                rows[1]
+            );
+            Assert.Equal(84, rows[2][0]);
+            Assert.Single(CsvFile.CatalogRows(kind, Array.Empty<(int, string, string)>()));
+        }
+
+        [Fact]
+        public void ExtraExportsKeepOptionalBoatId()
+        {
+            Assert.False(Run("world export food").IsError);
+            Assert.Equal("food", world.Exported.Value.Kind);
+            Assert.False(Run("world export parts").IsError);
+            Assert.Equal("parts", world.Exported.Value.Kind);
+            Assert.Null(world.Exported.Value.Boat);
             Run("world export parts 80");
             Assert.Equal(80, world.Exported.Value.Boat);
         }

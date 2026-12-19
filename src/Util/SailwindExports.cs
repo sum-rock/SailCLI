@@ -31,6 +31,12 @@ namespace SailCLI.Util
                 case "islands":
                     rows = IslandRows();
                     break;
+                case "goods":
+                case "ports":
+                case "sails":
+                case "regions":
+                    rows = CsvFile.CatalogRows(kind, Catalog(kind));
+                    break;
                 case "items":
                 case "food":
                     rows = ItemRows(kind == "food");

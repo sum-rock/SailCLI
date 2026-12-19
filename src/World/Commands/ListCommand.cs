@@ -10,6 +10,20 @@ namespace SailCLI.World
     {
         private static class ListCommand
         {
+            private static readonly string[] Kinds =
+            {
+                "boats",
+                "islands",
+                "items",
+                "goods",
+                "ports",
+                "objects",
+                "sails",
+                "regions",
+            };
+
+            public static bool Supports(string kind) => Kinds.Contains(kind);
+
             public static void Execute(string[] args, List<ConsoleLine> output, IGameWorld world)
             {
                 bool search = args[1].Equals("find", StringComparison.OrdinalIgnoreCase);
@@ -27,25 +41,10 @@ namespace SailCLI.World
                     }
                     kind = "items";
                 }
-                else if (
-                    args.Length != 3
-                    || !new[]
-                    {
-                        "boats",
-                        "islands",
-                        "items",
-                        "goods",
-                        "ports",
-                        "objects",
-                        "sails",
-                        "regions",
-                    }.Contains(kind)
-                )
+                else if (args.Length != 3 || !Supports(kind))
                 {
                     output.Add(
-                        ConsoleLine.Error(
-                            "Usage: world list <boats|islands|items|goods|ports|objects|sails|regions>."
-                        )
+                        ConsoleLine.Error($"Usage: world list <{string.Join("|", Kinds)}>.")
                     );
                     return;
                 }

@@ -17,21 +17,14 @@ namespace SailCLI.World
                         );
                     return world.Export(kind, id);
                 }
-                if (args.Length == 3)
-                {
-                    switch (kind)
-                    {
-                        case "boats":
-                        case "islands":
-                        case "objects":
-                        case "items":
-                        case "food":
-                        case "parts":
-                            return world.Export(kind, null);
-                    }
-                }
+                if (
+                    args.Length == 3
+                    && (ListCommand.Supports(kind) || kind == "food" || kind == "parts")
+                )
+                    return world.Export(kind, null);
+
                 return ConsoleLine.Error(
-                    "Usage: world export <boats|islands|objects|items|food|parts [boat id]>."
+                    "Usage: world export <list type>, world export food or world export parts [boat id]. See help."
                 );
             }
         }
