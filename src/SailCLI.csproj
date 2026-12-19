@@ -3,7 +3,7 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <AssemblyName>SailCLI</AssemblyName>
     <Authors>August</Authors>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <PluginGuid>august.sailcli</PluginGuid>
     <SailwindDir Condition="'$(SailwindDir)' == ''"
       >$(HOME)/.local/share/Steam/steamapps/common/Sailwind</SailwindDir>
