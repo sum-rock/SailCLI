@@ -22,6 +22,7 @@ namespace SailCLI.World
                     "Offices and shipyards (x = yes, ? = unknown)."
                 )
             );
+            lines.Add(ConsoleLine.Command(SpawnItem.Syntax, "Spawn an item at the crosshair."));
             lines.Add(
                 ConsoleLine.Command(SetDamage.Syntax, "Toggle impact damage and daily wear.")
             );
@@ -40,6 +41,11 @@ namespace SailCLI.World
         {
             if (args.Length >= 2 && args[1].Equals("list", StringComparison.OrdinalIgnoreCase))
                 ListCommand.Execute(args, output);
+            else if (
+                args.Length >= 2
+                && args[1].Equals("spawn", StringComparison.OrdinalIgnoreCase)
+            )
+                output.Add(SpawnItem.Execute(args, new SailwindWorld()));
             else if (args.Length >= 2 && args[1].Equals("set", StringComparison.OrdinalIgnoreCase))
             {
                 var world = new SailwindWorld();
@@ -69,7 +75,8 @@ namespace SailCLI.World
             else
                 output.Add(
                     ConsoleLine.Error(
-                        ListCommand.Usage + " or world set <time|weather|wind|damage>. See help."
+                        ListCommand.Usage
+                            + ", world spawn item or world set <time|weather|wind|damage>. See help."
                     )
                 );
         }

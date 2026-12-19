@@ -24,7 +24,9 @@
     <Compile Include="../../src/World/Commands/SetWindDirection.cs" />
     <Compile Include="../../src/Player/PlayerCommand.cs" />
     <Compile Include="../../src/Player/Commands/MoveTo.cs" />
-    <Compile Include="../../src/Player/Commands/SetStatus.cs" />
+    <Compile Include="../../src/Player/Commands/PlayerNeeds.cs" />
+    <Compile Include="../../src/Player/Commands/HeldItem.cs" />
+    <Compile Include="../../src/World/Commands/SpawnItem.cs" />
     <Compile Include="../../src/Player/Commands/GiveMoney.cs" />
     <Compile Include="../../src/Player/Commands/GiveRep.cs" />
     <Compile Include="../../src/Util/OriginShift.cs" />

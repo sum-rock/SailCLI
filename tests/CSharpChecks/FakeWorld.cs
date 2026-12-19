@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using SailCLI.Boat;
+using SailCLI.Player;
 using SailCLI.Util;
 using SailCLI.World;
 
@@ -44,6 +45,65 @@ namespace SailCLI.Tests
         public int[] PlayerBalances { get; set; } = new[] { 10, 20, 30, 40 };
         public int[] Reputation { get; set; } = new[] { 10, 20, 30 };
 
+        public int RequiredReputation(int level) => level * 300;
+
+        public bool PlayerAvailable { get; set; } = true;
+        public bool NeedsDecay { get; private set; } = true;
+        public float WalkSpeed { get; private set; } = 1;
+        public bool? Smoked { get; private set; }
+        public int? Spawned { get; private set; }
+        public bool HoldingItem { get; set; } = true;
+
+        public NeedsSnapshot? GetNeeds() =>
+            PlayerAvailable
+                ? new NeedsSnapshot(
+                    Needs.Sleep,
+                    Needs.Hunger,
+                    Needs.Thirst,
+                    sleepReserve: 100,
+                    foodReserve: 75,
+                    protein: 85,
+                    vitamins: 65
+                )
+                : null;
+
+        public bool TrySetNeedsDecay(bool enabled)
+        {
+            if (!PlayerAvailable)
+                return false;
+            NeedsDecay = enabled;
+            return true;
+        }
+
+        public bool TrySetWalkSpeed(float speed)
+        {
+            if (!PlayerAvailable)
+                return false;
+            WalkSpeed = speed;
+            return true;
+        }
+
+        public ConsoleLine GetHeldWeight() =>
+            HoldingItem
+                ? PlayerCommand.HeldItem.DescribeWeight(loaded: 7.5f, empty: 2)
+                : ConsoleLine.Error("Nothing held.");
+
+        public ConsoleLine PrepareFood(bool smoke)
+        {
+            if (!HoldingItem)
+                return ConsoleLine.Error("Nothing held.");
+            Smoked = smoke;
+            return "Prepared food.";
+        }
+
+        public ConsoleLine SpawnItem(int index)
+        {
+            if (index != 79)
+                return ConsoleLine.Error("Unknown item.");
+            Spawned = index;
+            return "Spawned item.";
+        }
+
         public int? GetReputation(int region) => Reputation?[region];
 
         public void AddReputation(int region, int amount) => Reputation[region] += amount;
@@ -63,7 +123,7 @@ namespace SailCLI.Tests
 
         public (int Hunger, int Sleep, int Thirst) Needs { get; private set; } = (10, 20, 30);
 
-        public void SetPlayerStatus(int? hunger, int? sleep, int? thirst)
+        public void SetNeeds(int? hunger, int? sleep, int? thirst)
         {
             Needs = (hunger ?? Needs.Hunger, sleep ?? Needs.Sleep, thirst ?? Needs.Thirst);
         }

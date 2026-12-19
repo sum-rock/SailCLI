@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using SailCLI.Boat;
+using SailCLI.Player;
 using SailCLI.World;
 
 namespace SailCLI.Util
@@ -13,6 +14,13 @@ namespace SailCLI.Util
         bool TrySetGlobalHour(int hour);
         bool TrySetWeather(WeatherMode mode);
         ConsoleLine SetWindDirection(int bearing);
+        NeedsSnapshot? GetNeeds();
+        bool TrySetNeedsDecay(bool enabled);
+        bool TrySetWalkSpeed(float speed);
+        ConsoleLine GetHeldWeight();
+        ConsoleLine PrepareFood(bool smoke);
+        ConsoleLine SpawnItem(int index);
+        int RequiredReputation(int level);
         int[] PlayerBalances { get; }
         int? GetReputation(int region);
         void AddReputation(int region, int amount);
@@ -21,7 +29,7 @@ namespace SailCLI.Util
         IIslandDestination[] SceneryAt(Coordinates coords, bool nearby);
         int IslandCount { get; }
         string IslandName(int index);
-        void SetPlayerStatus(int? hunger, int? sleep, int? thirst);
+        void SetNeeds(int? hunger, int? sleep, int? thirst);
         ConsoleLine GetCoordinates();
         ConsoleLine Measure(bool heading, string kind, string target);
         ConsoleLine MovePlayerToObject(int index);

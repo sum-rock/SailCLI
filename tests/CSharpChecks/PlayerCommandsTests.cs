@@ -30,10 +30,10 @@ namespace SailCLI.Tests
             );
 
         [Theory]
-        [InlineData("player set status hunger 75", 75, 20, 30, "Set hunger to 75%.")]
-        [InlineData("player SET Status SLEEP 0", 10, 0, 30, "Set sleep to 0%.")]
-        [InlineData("player set status thirst 50", 10, 20, 50, "Set thirst to 50%.")]
-        [InlineData("player set status all 100", 100, 100, 100, "Set all needs to 100%.")]
+        [InlineData("player set needs hunger 75", 75, 20, 30, "Set hunger to 75%.")]
+        [InlineData("player SET Needs SLEEP 0", 10, 0, 30, "Set sleep to 0%.")]
+        [InlineData("player set needs thirst 50", 10, 20, 50, "Set thirst to 50%.")]
+        [InlineData("player set needs all 100", 100, 100, 100, "Set all needs to 100%.")]
         public void SetsSelectedNeeds(
             string command,
             int hunger,
@@ -49,29 +49,51 @@ namespace SailCLI.Tests
         }
 
         [Theory]
-        [InlineData("player set")]
-        [InlineData("player set needs all 10")]
-        [InlineData("player set status food 10")]
-        [InlineData("player set status all")]
-        [InlineData("player set status all 50 extra")]
-        [InlineData("player set status all -1")]
-        [InlineData("player set status all 101")]
-        [InlineData("player set status all 1.5")]
-        [InlineData("player set status all 50%")]
-        [InlineData("player set status all 2147483648")]
-        public void RejectsInvalidStatusWithoutChangingNeeds(string command)
+        [InlineData("player set needs")]
+        [InlineData("player set needs food 10")]
+        [InlineData("player set needs all")]
+        [InlineData("player set needs all 50 extra")]
+        [InlineData("player set needs all -1")]
+        [InlineData("player set needs all 101")]
+        [InlineData("player set needs all 1.5")]
+        [InlineData("player set needs all 50%")]
+        [InlineData("player set needs all 2147483648")]
+        public void RejectsInvalidNeedsPercentagesAndTargets(string command)
         {
             var result = ExecuteLine(command);
             Assert.True(result.IsError);
-            Assert.StartsWith("Usage: player set status", result.Text);
+            Assert.StartsWith("Usage: player set needs", result.Text);
             Assert.Equal((10, 20, 30), world.Needs);
         }
 
         [Fact]
-        public void RequiresLoadedWorldToSetStatus()
+        public void InvalidDecayCommandShowsDecayUsageWithoutChangingNeeds()
+        {
+            var result = ExecuteLine("player set needs decay 10");
+            Assert.True(result.IsError);
+            Assert.Equal("Usage: player set needs decay <on|off>.", result.Text);
+            Assert.Equal((10, 20, 30), world.Needs);
+            Assert.True(world.NeedsDecay);
+        }
+
+        [Theory]
+        [InlineData("player set")]
+        [InlineData("player get status")]
+        [InlineData("player set status all 100")]
+        [InlineData("player set status sleep 0")]
+        [InlineData("player set status decay off")]
+        public void RejectsUnknownCommandsWithoutChangingNeeds(string command)
+        {
+            Assert.True(ExecuteLine(command).IsError);
+            Assert.Equal((10, 20, 30), world.Needs);
+            Assert.True(world.NeedsDecay);
+        }
+
+        [Fact]
+        public void RequiresLoadedWorldToSetNeeds()
         {
             world.IsLoaded = false;
-            var result = ExecuteLine("player set status all 100");
+            var result = ExecuteLine("player set needs all 100");
             Assert.True(result.IsError);
             Assert.StartsWith("Load a world", result.Text);
             Assert.Equal((10, 20, 30), world.Needs);

@@ -1,6 +1,7 @@
 // Captures keyboard input for the console and draws it over Sailwind.
 using BepInEx;
 using SailCLI.Boat;
+using SailCLI.Player;
 using SailCLI.Util;
 using SailCLI.World;
 using UnityEngine;
@@ -37,6 +38,7 @@ namespace SailCLI
 
         private static void ResetOverrides()
         {
+            PlayerOverrides.Reset();
             WeatherOverride.Reset();
             DamageOverride.Reset();
             BoatDrive.Set(0);

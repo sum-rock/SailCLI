@@ -26,6 +26,12 @@ namespace SailCLI.Player
             lines.Add(ConsoleLine.Command(Navigation.Coords, "Move to decimal coordinates."));
             lines.Add(ConsoleLine.Command(Navigation.Object, "Move to a world object by ID."));
             lines.Add(ConsoleLine.Command(Navigation.Up, "Rise by 5 meters or the given height."));
+            lines.Add(
+                ConsoleLine.Command(PlayerNeeds.GetSyntax, "Show needs, debts and nutrition.")
+            );
+            lines.Add(
+                ConsoleLine.Command(HeldItem.Weight, "Weigh the held item and its contents.")
+            );
             lines.Add(ConsoleLine.Command("player get coords", "Show latitude and longitude."));
             lines.Add(
                 ConsoleLine.Command(
@@ -40,8 +46,21 @@ namespace SailCLI.Player
                 )
             );
             lines.Add(
-                ConsoleLine.Command(SetStatus.Syntax, "Set one or all needs as a percentage.")
+                ConsoleLine.Command(PlayerNeeds.SetSyntax, "Set one or all needs as a percentage.")
             );
+            lines.Add(
+                ConsoleLine.Command(
+                    PlayerNeeds.Decay,
+                    "Pause all needs updates, including recovery."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command(PlayerNeeds.WalkSpeed, "Set walking speed. Normal is 1.")
+            );
+            lines.Add(ConsoleLine.Command(GiveMoney.SetSyntax, "Replace a currency balance."));
+            lines.Add(ConsoleLine.Command(GiveRep.LevelSyntax, "Set a regional reputation level."));
+            lines.Add(ConsoleLine.Command(HeldItem.Cook, "Cook the held food."));
+            lines.Add(ConsoleLine.Command(HeldItem.Smoke, "Smoke the held food."));
             lines.Add(ConsoleLine.Command(GiveMoney.Syntax, "Add money in the selected currency."));
             lines.Add(
                 ConsoleLine.Command(GiveRep.Syntax, "Add reputation in the selected region.")
@@ -51,7 +70,23 @@ namespace SailCLI.Player
         public static ConsoleLine Execute(string[] args, Movement movement)
         {
             if (args.Length >= 2 && args[1].Equals("set", StringComparison.OrdinalIgnoreCase))
-                return SetStatus.Execute(args, movement.World);
+            {
+                switch (args.Length > 2 ? args[2].ToLowerInvariant() : "")
+                {
+                    case "money":
+                        return GiveMoney.Execute(args, movement.World, replace: true);
+                    case "level":
+                        return GiveRep.Execute(args, movement.World, setLevel: true);
+                    case "walkspeed":
+                        return PlayerNeeds.SetWalkSpeed(args, movement.World);
+                    case "needs":
+                        return PlayerNeeds.SetNeeds(args, movement.World);
+                    default:
+                        return ConsoleLine.Error(
+                            "Usage: player set <needs|walkspeed|money|level>. See help."
+                        );
+                }
+            }
             if (args.Length >= 2 && args[1].Equals("give", StringComparison.OrdinalIgnoreCase))
             {
                 if (args.Length >= 3 && args[2].Equals("rep", StringComparison.OrdinalIgnoreCase))
@@ -63,7 +98,24 @@ namespace SailCLI.Player
                 );
             }
             if (args.Length >= 2 && args[1].Equals("get", StringComparison.OrdinalIgnoreCase))
+            {
+                if (args.Length >= 3 && args[2].Equals("needs", StringComparison.OrdinalIgnoreCase))
+                    return PlayerNeeds.GetNeeds(args, movement.World);
+                if (
+                    args.Length >= 3
+                    && args[2].Equals("weight", StringComparison.OrdinalIgnoreCase)
+                )
+                    return HeldItem.Execute(args, movement.World);
                 return Navigation.Get(args, movement.World);
+            }
+            if (
+                args.Length >= 2
+                && (
+                    args[1].Equals("cook", StringComparison.OrdinalIgnoreCase)
+                    || args[1].Equals("smoke", StringComparison.OrdinalIgnoreCase)
+                )
+            )
+                return HeldItem.Execute(args, movement.World);
             if (movement.Pending)
                 return ConsoleLine.Error("A move is already in progress.");
             if (args.Length >= 2 && args[1].Equals("moveto", StringComparison.OrdinalIgnoreCase))
@@ -80,12 +132,12 @@ namespace SailCLI.Player
                 return MoveTo.Execute(args, movement);
             }
             return ConsoleLine.Error(
-                "Usage: player moveto, player get, player set status, player give money or player give rep. See help."
+                "Usage: player moveto, get, set, give, cook or smoke. See help."
             );
         }
 
-        private static bool TryAmount(string text, out int amount) =>
+        private static bool TryAmount(string text, out int amount, bool allowZero = false) =>
             int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out amount)
-            && amount > 0;
+            && (allowZero || amount > 0);
     }
 }

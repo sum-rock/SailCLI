@@ -59,6 +59,27 @@ namespace SailCLI.Util
             return true;
         }
 
+        public NeedsSnapshot? GetNeeds()
+        {
+            if (!PlayerNeeds.instance)
+                return null;
+            return new NeedsSnapshot(
+                sleep: PlayerNeeds.sleep,
+                hunger: PlayerNeeds.food,
+                thirst: PlayerNeeds.water,
+                sleepReserve: PlayerNeeds.sleepDebt,
+                foodReserve: PlayerNeeds.foodDebt,
+                protein: PlayerNeeds.protein,
+                vitamins: PlayerNeeds.vitamins
+            );
+        }
+
+        public bool TrySetNeedsDecay(bool enabled) => PlayerOverrides.TrySetNeedsDecay(enabled);
+
+        public bool TrySetWalkSpeed(float speed) => PlayerOverrides.TrySetWalkSpeed(speed);
+
+        public int RequiredReputation(int level) => PlayerReputation.GetRequiredRep(level);
+
         public int? GetReputation(int region)
         {
             var values = PlayerReputation.GetSaveData();
@@ -74,7 +95,7 @@ namespace SailCLI.Util
         public string IslandName(int index) =>
             Refs.islands[index] ? Refs.islands[index].name : null;
 
-        public void SetPlayerStatus(int? hunger, int? sleep, int? thirst)
+        public void SetNeeds(int? hunger, int? sleep, int? thirst)
         {
             if (hunger.HasValue)
                 PlayerNeeds.food = hunger.Value;
