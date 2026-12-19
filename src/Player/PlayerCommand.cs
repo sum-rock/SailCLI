@@ -23,6 +23,22 @@ namespace SailCLI.Player
                     "Board a boat by its listed ID."
                 )
             );
+            lines.Add(ConsoleLine.Command(Navigation.Coords, "Move to decimal coordinates."));
+            lines.Add(ConsoleLine.Command(Navigation.Object, "Move to a world object by ID."));
+            lines.Add(ConsoleLine.Command(Navigation.Up, "Rise by 5 meters or the given height."));
+            lines.Add(ConsoleLine.Command("player get coords", "Show latitude and longitude."));
+            lines.Add(
+                ConsoleLine.Command(
+                    "player get distance " + Navigation.Target,
+                    "Show miles and degrees."
+                )
+            );
+            lines.Add(
+                ConsoleLine.Command(
+                    "player get heading " + Navigation.Target,
+                    "Show compass bearing in degrees."
+                )
+            );
             lines.Add(
                 ConsoleLine.Command(SetStatus.Syntax, "Set one or all needs as a percentage.")
             );
@@ -46,12 +62,25 @@ namespace SailCLI.Player
                     "Usage: " + GiveMoney.Syntax + " or " + GiveRep.Syntax + "."
                 );
             }
+            if (args.Length >= 2 && args[1].Equals("get", StringComparison.OrdinalIgnoreCase))
+                return Navigation.Get(args, movement.World);
             if (movement.Pending)
                 return ConsoleLine.Error("A move is already in progress.");
             if (args.Length >= 2 && args[1].Equals("moveto", StringComparison.OrdinalIgnoreCase))
+            {
+                if (
+                    args.Length >= 3
+                    && (
+                        args[2].Equals("coords", StringComparison.OrdinalIgnoreCase)
+                        || args[2].Equals("object", StringComparison.OrdinalIgnoreCase)
+                        || args[2].Equals("up", StringComparison.OrdinalIgnoreCase)
+                    )
+                )
+                    return Navigation.Move(args, movement);
                 return MoveTo.Execute(args, movement);
+            }
             return ConsoleLine.Error(
-                "Usage: player moveto, player set status, player give money or player give rep. See help."
+                "Usage: player moveto, player get, player set status, player give money or player give rep. See help."
             );
         }
 

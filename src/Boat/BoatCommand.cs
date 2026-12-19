@@ -22,6 +22,10 @@ namespace SailCLI.Boat
                     "Take the selected or current boat to a yard."
                 )
             );
+            lines.Add(ConsoleLine.Command(DirectMove.Player, "Bring a boat here and board it."));
+            lines.Add(
+                ConsoleLine.Command(DirectMove.Coords, "Nearby includes owned boats within 100 m.")
+            );
             lines.Add(
                 ConsoleLine.Command(Sails.Syntax, "Set or furl all sails on the current boat.")
             );
@@ -32,7 +36,17 @@ namespace SailCLI.Boat
             if (movement.Pending)
                 return ConsoleLine.Error("A move is already in progress.");
             if (args.Length >= 2 && args[1].Equals("moveto", StringComparison.OrdinalIgnoreCase))
+            {
+                if (
+                    args.Length >= 3
+                    && (
+                        args[2].Equals("player", StringComparison.OrdinalIgnoreCase)
+                        || args[2].Equals("coords", StringComparison.OrdinalIgnoreCase)
+                    )
+                )
+                    return DirectMove.Execute(args, movement);
                 return MoveTo.Execute(args, movement);
+            }
             if (args.Length >= 2 && args[1].Equals("sails", StringComparison.OrdinalIgnoreCase))
                 return Sails.Execute(args, movement.World);
             return ConsoleLine.Error("Usage: boat moveto or boat sails. See help.");

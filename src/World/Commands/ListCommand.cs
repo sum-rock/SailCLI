@@ -41,14 +41,8 @@ namespace SailCLI.World
                 }
 
                 var rows = new SortedList<int, ConsoleLine>();
-                foreach (var obj in SaveLoadManager.instance.GetCurrentObjects())
-                {
-                    if (obj && obj.GetComponent<BoatRefs>())
-                        rows.Add(
-                            obj.sceneIndex,
-                            new ConsoleLine(text: obj.sceneIndex.ToString(), name: obj.name)
-                        );
-                }
+                foreach (var boat in new SailwindWorld().Boats())
+                    rows.Add(boat.Id, new ConsoleLine(text: boat.Id.ToString(), name: boat.Name));
 
                 if (rows.Count == 0)
                 {

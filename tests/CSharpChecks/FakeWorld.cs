@@ -49,6 +49,14 @@ namespace SailCLI.Tests
         public void AddReputation(int region, int amount) => Reputation[region] += amount;
 
         public float Now { get; set; } = 50f;
+        public (int Id, string Name)[] RegisteredBoats = { (40, "Boat_Cog"), (80, "Junk") };
+
+        public IEnumerable<(int Id, string Name)> Boats() => RegisteredBoats;
+
+        public IIslandDestination[] Scenery { get; set; } = Array.Empty<IIslandDestination>();
+
+        public IIslandDestination[] SceneryAt(Coordinates coords, bool nearby) => Scenery;
+
         public int IslandCount => Names.Length;
 
         public string IslandName(int index) => Names[index];
@@ -67,6 +75,45 @@ namespace SailCLI.Tests
         public int? BoardingTarget { get; private set; }
         public int? SelectedBoat { get; private set; }
         public int? DestinationIsland { get; private set; }
+
+        public Coordinates? TargetCoords { get; private set; }
+        public float? Height { get; private set; }
+        public bool Nearby { get; private set; }
+
+        public ConsoleLine GetCoordinates() => "Latitude and longitude: 36 0";
+
+        public ConsoleLine Measure(bool heading, string kind, string target) =>
+            $"{(heading ? "heading" : "distance")} {kind} {target}";
+
+        public ConsoleLine MovePlayerTo(Coordinates coords)
+        {
+            TargetCoords = coords;
+            return "Moved player.";
+        }
+
+        public int? ObjectTarget { get; private set; }
+
+        public ConsoleLine MovePlayerToObject(int index)
+        {
+            if (index != 45)
+                return ConsoleLine.Error($"Unknown object {index}.");
+            ObjectTarget = index;
+            return $"Moved to object {index}.";
+        }
+
+        public ConsoleLine MovePlayerUp(float meters)
+        {
+            Height = meters;
+            return "Raised player.";
+        }
+
+        public ConsoleLine MoveBoat(int? boatId, Coordinates? destination, bool nearby)
+        {
+            SelectedBoat = boatId ?? 42;
+            TargetCoords = destination;
+            Nearby = nearby;
+            return "Moved boat.";
+        }
 
         public ConsoleLine MoveToBoat(int index)
         {

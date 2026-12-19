@@ -7,6 +7,7 @@ namespace SailCLI.Tests
 {
     internal sealed class FakeBoatDestination : IBoatDestination
     {
+        public string Label { get; set; } = "Test boat";
         public bool PlayerAboard { get; set; }
         public bool CanMove => UnavailableReason == null;
         public string UnavailableReason { get; set; }

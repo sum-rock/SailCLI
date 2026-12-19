@@ -18,6 +18,7 @@ namespace SailCLI.Boat
             PlayerAboard = IsCurrentBoat;
         }
 
+        public string Label => boat.name;
         public bool PlayerAboard { get; }
 
         private bool IsCurrentBoat =>

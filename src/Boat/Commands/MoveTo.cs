@@ -13,7 +13,8 @@ namespace SailCLI.Boat
             private readonly IBoatDestination destination;
             private readonly BoatTarget target;
             private readonly int? boatId;
-            protected override string Location => target == BoatTarget.Dock ? "dock" : "shipyard";
+            protected override string Location =>
+                $"the {(target == BoatTarget.Dock ? "dock" : "shipyard")} on {name}";
             private string Subject => boatId.HasValue ? $"boat {boatId}" : "the boat";
             protected override string Unavailable =>
                 $"Cannot move {Subject}. {destination.UnavailableReason}";
@@ -78,30 +79,13 @@ namespace SailCLI.Boat
                 if (error != null)
                     return ConsoleLine.Error(error);
 
-                bool accepted = false;
-                try
-                {
-                    destination.Apply();
-                    accepted = destination.ResetSafeState();
-                    if (!accepted)
-                        return ConsoleLine.Error(
-                            "Boat physics rejected the move. Restored the original position."
-                        );
-                    if (destination.PlayerAboard)
-                        destination.Recenter();
-                    return $"Moved {Subject} to the {Location} on {name}.";
-                }
-                finally
-                {
-                    if (!accepted)
-                    {
-                        destination.Restore();
-                        if (!destination.ResetSafeState())
-                            throw new InvalidOperationException(
-                                "Could not restore the boat's safe physics state."
-                            );
-                    }
-                }
+                var result = BoatMove.Commit(
+                    new[] { destination },
+                    () => $"Moved {Subject} to {Location}."
+                );
+                if (!result.IsError && destination.PlayerAboard)
+                    destination.Recenter();
+                return result;
             }
         }
     }

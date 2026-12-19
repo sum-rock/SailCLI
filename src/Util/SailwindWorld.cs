@@ -1,11 +1,12 @@
 // Provides access to the world clock, player data, boats and island destinations.
+using System.Collections.Generic;
 using SailCLI.Boat;
 using SailCLI.Player;
 using SailCLI.World;
 
 namespace SailCLI.Util
 {
-    internal sealed class SailwindWorld : IGameWorld
+    internal sealed partial class SailwindWorld : IGameWorld
     {
         public bool IsLoaded => GameState.playing && !GameState.currentlyLoading;
         public int[] PlayerBalances => PlayerGold.currency;
@@ -85,34 +86,47 @@ namespace SailCLI.Util
 
         public ConsoleLine MoveToBoat(int index)
         {
-            if (
-                !PlayerPlacement.Available
-                || GameState.waitingForShift
-                || FloatingOriginManager.ShiftingThisFrame
-            )
+            if (!CanMoveNow)
                 return ConsoleLine.Error("Cannot move the player right now.");
 
             string error = FindBoat(index, out var boat);
             return error == null ? BoatBoarding.Board(boat, index) : ConsoleLine.Error(error);
         }
 
-        private static string FindBoat(int index, out BoatRefs boat)
+        public IEnumerable<(int Id, string Name)> Boats()
         {
-            boat = null;
             var objects = SaveLoadManager.instance
                 ? SaveLoadManager.instance.GetCurrentObjects()
                 : null;
             if (objects == null)
-                return "Boat list is unavailable.";
+                yield break;
             foreach (var obj in objects)
-            {
-                if (!obj || obj.sceneIndex != index)
-                    continue;
-                boat = obj.GetComponent<BoatRefs>();
-                if (boat)
-                    return null;
-            }
-            return $"Unknown boat ID {index}. See world list boats.";
+                if (obj && obj.GetComponent<BoatRefs>())
+                    yield return (obj.sceneIndex, obj.name);
+        }
+
+        private static SaveableObject SceneObject(int index)
+        {
+            var objects = SaveLoadManager.instance
+                ? SaveLoadManager.instance.GetCurrentObjects()
+                : null;
+            return objects != null && index >= 0 && index < objects.Length ? objects[index] : null;
+        }
+
+        private static string FindBoat(int index, out BoatRefs boat)
+        {
+            var obj = SceneObject(index);
+            boat = obj ? obj.GetComponent<BoatRefs>() : null;
+            return boat ? null : $"Unknown boat ID {index}. See world list boats.";
+        }
+
+        private static string SelectBoat(int? id, out BoatRefs boat)
+        {
+            if (id.HasValue)
+                return FindBoat(id.Value, out boat);
+            var selected = GameState.currentBoat ? GameState.currentBoat : GameState.lastBoat;
+            boat = selected ? selected.GetComponentInParent<BoatRefs>() : null;
+            return boat ? null : "No current or last boat. Specify a boat ID.";
         }
 
         public ConsoleLine SetSails(bool unfurl)

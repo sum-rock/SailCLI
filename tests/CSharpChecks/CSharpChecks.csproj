@@ -12,7 +12,12 @@
   <ItemGroup>
     <Compile Include="../../src/Util/ConsoleLine.cs" />
     <Compile Include="../../src/Util/IslandMove.cs" />
+    <Compile Include="../../src/Util/CoordinateMove.cs" />
     <Compile Include="../../src/Util/Movement.cs" />
+    <Compile Include="../../src/Util/Coordinates.cs" />
+    <Compile Include="../../src/Player/Commands/Navigation.cs" />
+    <Compile Include="../../src/Boat/Commands/DirectMove.cs" />
+    <Compile Include="../../src/Boat/Support/BoatMove.cs" />
     <Compile Include="../../src/World/Support/IslandList.cs" />
     <Compile Include="../../src/World/Commands/SetTime.cs" />
     <Compile Include="../../src/World/Commands/SetWeather.cs" />

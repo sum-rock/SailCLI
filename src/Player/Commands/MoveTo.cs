@@ -11,7 +11,7 @@ namespace SailCLI.Player
             public const string Usage =
                 "Usage: player moveto island <index> or player moveto boat <id>.";
             private readonly ITradeOffice office;
-            protected override string Location => "trade office";
+            protected override string Location => $"the trade office on {name}";
             protected override string Unavailable => "Cannot move the player right now.";
 
             private MoveTo(string name, ITradeOffice office, float now)
@@ -54,7 +54,7 @@ namespace SailCLI.Player
                     switch (office.TryPlace(distance))
                     {
                         case Placement.Moved:
-                            return $"Moved to the trade office on {name}.";
+                            return $"Moved to {Location}.";
                         case Placement.CannotDisembark:
                             return ConsoleLine.Error(
                                 "Could not disembark. Leave the boat and try again."
