@@ -14,7 +14,17 @@ namespace SailCLI
 
         private const int HistoryLimit = 512;
         private readonly List<ConsoleLine> lines = new List<ConsoleLine>();
-        private readonly Movement movement = new Movement(world: new SailwindWorld());
+        private readonly Movement movement;
+        private readonly Action<Exception> logError;
+        private readonly string title;
+
+        public ConsoleSession(IGameWorld world, string title, Action<Exception> logError)
+        {
+            movement = new Movement(world);
+            this.title = title;
+            this.logError = logError;
+        }
+
         private int firstLine;
         private int visibleLines = OutputLines;
         public string ScrollPosition { get; private set; } = "";
@@ -28,7 +38,8 @@ namespace SailCLI
                 return;
 
             visibleLines = count;
-            RefreshOutput();
+            if (lines.Count > 0)
+                RefreshOutput();
         }
 
         public void Scroll(int delta)
@@ -43,9 +54,6 @@ namespace SailCLI
 
         private void RefreshOutput()
         {
-            if (lines.Count == 0)
-                return;
-
             firstLine = Math.Min(firstLine, Math.Max(0, lines.Count - visibleLines));
             int count = Math.Min(visibleLines, lines.Count);
             Output = lines.GetRange(firstLine, count);
@@ -93,7 +101,7 @@ namespace SailCLI
             }
             catch (Exception error)
             {
-                UnityEngine.Debug.LogException(error);
+                logError(error);
                 result = ConsoleLine.Error("Could not complete the move.");
             }
 
@@ -110,6 +118,13 @@ namespace SailCLI
                 return;
 
             string[] args = command.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (command.Equals("clear", StringComparison.OrdinalIgnoreCase))
+            {
+                lines.Clear();
+                firstLine = 0;
+                RefreshOutput();
+                return;
+            }
             int commandStart = lines.Count;
             lines.Add("> " + command);
             if (command.Equals("help", StringComparison.OrdinalIgnoreCase))
@@ -117,12 +132,13 @@ namespace SailCLI
                 lines.Add(new ConsoleLine("", help: HelpRow.Top));
                 lines.Add(
                     new ConsoleLine(
-                        $"~ ~ ~    Welcome to {PluginInfo.Name}    /    Sailwind command console    ~ ~ ~",
+                        $"~ ~ ~    Welcome to {title}    /    Sailwind command console    ~ ~ ~",
                         help: HelpRow.Welcome
                     )
                 );
                 lines.Add(new ConsoleLine("[ COMMAND ]", "[ DESCRIPTION ]", help: HelpRow.Columns));
                 lines.Add(ConsoleLine.Command("help", "Show this command guide."));
+                lines.Add(ConsoleLine.Command("clear", "Clear console history."));
                 PlayerCommand.AddHelp(lines);
                 BoatCommand.AddHelp(lines);
                 WorldCommand.AddHelp(lines);
@@ -143,7 +159,19 @@ namespace SailCLI
             }
             else if (args[0].Equals("world", StringComparison.OrdinalIgnoreCase))
             {
-                WorldCommand.Execute(args: args, output: lines);
+                try
+                {
+                    WorldCommand.Execute(args: args, output: lines, world: movement.World);
+                }
+                catch (Exception error)
+                {
+                    logError(error);
+                    lines.Add(
+                        ConsoleLine.Error(
+                            "World command interrupted. See the plugin log for details."
+                        )
+                    );
+                }
             }
             else
             {

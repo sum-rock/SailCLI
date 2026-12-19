@@ -11,19 +11,36 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../src/Util/ConsoleLine.cs" />
+    <Compile Include="../../src/ConsoleSession.cs" />
+    <Compile Include="../../src/Util/CsvFile.cs" />
+    <Compile Include="../../src/World/WorldCommand.cs" />
+    <Compile Include="../../src/World/Commands/ListCommand.cs" />
+    <Compile Include="../../src/World/Commands/Trade.cs" />
+    <Compile Include="../../src/World/Commands/Rates.cs" />
+    <Compile Include="../../src/World/Commands/ExportData.cs" />
     <Compile Include="../../src/Util/IslandMove.cs" />
+    <Compile Include="../../src/Util/CoordinateMove.cs" />
     <Compile Include="../../src/Util/Movement.cs" />
+    <Compile Include="../../src/Util/Coordinates.cs" />
+    <Compile Include="../../src/Player/Commands/Navigation.cs" />
+    <Compile Include="../../src/Boat/Commands/DirectMove.cs" />
+    <Compile Include="../../src/Boat/Support/BoatMove.cs" />
     <Compile Include="../../src/World/Support/IslandList.cs" />
     <Compile Include="../../src/World/Commands/SetTime.cs" />
     <Compile Include="../../src/World/Commands/SetWeather.cs" />
     <Compile Include="../../src/World/Commands/SetWindDirection.cs" />
     <Compile Include="../../src/Player/PlayerCommand.cs" />
     <Compile Include="../../src/Player/Commands/MoveTo.cs" />
-    <Compile Include="../../src/Player/Commands/SetStatus.cs" />
+    <Compile Include="../../src/Player/Commands/PlayerNeeds.cs" />
+    <Compile Include="../../src/Player/Commands/HeldItem.cs" />
+    <Compile Include="../../src/World/Commands/SpawnItem.cs" />
     <Compile Include="../../src/Player/Commands/GiveMoney.cs" />
     <Compile Include="../../src/Player/Commands/GiveRep.cs" />
     <Compile Include="../../src/Util/OriginShift.cs" />
     <Compile Include="../../src/Boat/BoatCommand.cs" />
+    <Compile Include="../../src/Boat/Commands/Condition.cs" />
+    <Compile Include="../../src/Boat/Commands/SetDrive.cs" />
+    <Compile Include="../../src/World/Commands/SetDamage.cs" />
     <Compile Include="../../src/Boat/Commands/MoveTo.cs" />
     <Compile Include="../../src/Boat/Commands/Sails.cs" />
     <Compile Include="../../src/Boat/Support/BoatSafety.cs" />

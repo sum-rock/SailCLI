@@ -1,63 +1,81 @@
-// Lists boats and islands from the live world.
+// Lists indexed world data and searches both item names and prefab names.
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using SailCLI.Util;
 
 namespace SailCLI.World
 {
     internal static partial class WorldCommand
     {
+        private static string Query(string[] args) =>
+            args.Length <= 3 ? "" : string.Join(" ", args, 3, args.Length - 3).Trim('"').Trim();
+
         private static class ListCommand
         {
-            public const string Usage = "Usage: world list <boats|islands>";
-
-            public static void Execute(string[] args, List<ConsoleLine> output)
+            public static void Execute(string[] args, List<ConsoleLine> output, IGameWorld world)
             {
-                string subject = args.Length == 3 ? args[2].ToLowerInvariant() : "";
-                if (subject != "boats" && subject != "islands")
+                bool search = args[1].Equals("find", StringComparison.OrdinalIgnoreCase);
+                string kind = args.Length > 2 ? args[2].ToLowerInvariant() : "";
+                string query = Query(args);
+                if (search)
                 {
-                    output.Add(ConsoleLine.Error(Usage));
-                    return;
+                    if (kind != "item" || query.Length == 0)
+                    {
+                        output.Add(ConsoleLine.Error("Usage: world find item <text>."));
+                        return;
+                    }
+                    kind = "items";
                 }
-                if (!GameState.playing || GameState.currentlyLoading)
+                else if (
+                    args.Length != 3
+                    || !new[]
+                    {
+                        "boats",
+                        "islands",
+                        "items",
+                        "ports",
+                        "objects",
+                        "sails",
+                        "regions",
+                    }.Contains(kind)
+                )
                 {
-                    output.Add(ConsoleLine.Error($"Load a world before listing {subject}."));
-                    return;
-                }
-
-                if (subject == "islands")
-                {
-                    IslandList.Append(
-                        world: new SailwindWorld(),
-                        shipyards: ShipyardIndex.Snapshot(),
-                        output: output
+                    output.Add(
+                        ConsoleLine.Error(
+                            "Usage: world list <boats|islands|items|ports|objects|sails|regions>."
+                        )
                     );
                     return;
                 }
-
-                if (!SaveLoadManager.instance)
+                if (kind == "islands")
                 {
-                    output.Add(ConsoleLine.Error("Load a world before listing boats."));
+                    IslandList.Append(world, world.Shipyards, output);
                     return;
                 }
-
-                var rows = new SortedList<int, ConsoleLine>();
-                foreach (var obj in SaveLoadManager.instance.GetCurrentObjects())
+                int start = output.Count;
+                foreach (var entry in world.Catalog(kind).OrderBy(row => row.Id))
                 {
-                    if (obj && obj.GetComponent<BoatRefs>())
-                        rows.Add(
-                            obj.sceneIndex,
-                            new ConsoleLine(text: obj.sceneIndex.ToString(), name: obj.name)
+                    if (
+                        search
+                        && entry.Name.IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0
+                        && (entry.Internal ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase)
+                            < 0
+                    )
+                        continue;
+                    if (output.Count == start)
+                        output.Add(
+                            new ConsoleLine(
+                                "Index",
+                                "Name",
+                                entry.Internal == null ? null : "Prefab",
+                                isHeader: true
+                            )
                         );
+                    output.Add(new ConsoleLine(entry.Id.ToString(), entry.Name, entry.Internal));
                 }
-
-                if (rows.Count == 0)
-                {
-                    output.Add("No boats found.");
-                    return;
-                }
-
-                output.Add(new ConsoleLine(text: "Index", name: "Name", isHeader: true));
-                output.AddRange(rows.Values);
+                if (output.Count == start)
+                    output.Add($"No {kind} found.");
             }
         }
     }

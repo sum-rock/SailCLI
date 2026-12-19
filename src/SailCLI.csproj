@@ -11,7 +11,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(ManagedDir)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Oculus.VR.dll" Private="false" />
     <Reference Include="$(SailwindDir)/BepInEx/core/BepInEx.dll" Private="false" />
+    <Reference Include="$(SailwindDir)/BepInEx/core/0Harmony.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.PhysicsModule.dll" Private="false" />

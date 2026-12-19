@@ -4,8 +4,9 @@ using UnityEngine;
 
 namespace SailCLI.Boat
 {
-    internal sealed class BoatTransfer
+    internal sealed class BoatTransfer : IBoatTransfer
     {
+        public string Label { get; private set; }
         private readonly List<BodyState> bodies = new List<BodyState>();
 
         private readonly struct BodyState
@@ -67,6 +68,8 @@ namespace SailCLI.Boat
 
         public string Prepare(BoatRefs boat, Pose release, bool playerAboard)
         {
+            var saved = boat.GetComponent<SaveableObject>();
+            Label = saved ? $"{boat.name} (ID {saved.sceneIndex})" : boat.name;
             var hull = boat.GetComponent<Rigidbody>();
             var damage = boat.GetComponent<BoatDamage>();
             var localItems = boat.GetComponent<BoatLocalItems>();
@@ -130,13 +133,41 @@ namespace SailCLI.Boat
             return null;
         }
 
-        public static string PlacementError(BoatRefs boat, Pose release)
+        public static string PlacementError(
+            BoatRefs boat,
+            Pose release,
+            List<BoatRefs> group = null,
+            bool boarding = false
+        )
         {
             if (!Finite(release.position) || !ValidRotation(release.rotation))
                 return "invalid release position or rotation";
             var hull = boat.GetComponent<CapsuleCollider>();
             if (!hull)
                 return "missing hull collider";
+            // A hull capsule can be entirely below a hill without intersecting its surface.
+            if (group != null)
+            {
+                foreach (
+                    var hit in Physics.RaycastAll(
+                        release.position + Vector3.up * 1000f,
+                        Vector3.down,
+                        1000f,
+                        Physics.DefaultRaycastLayers,
+                        QueryTriggerInteraction.Ignore
+                    )
+                )
+                {
+                    if (
+                        hit.collider.attachedRigidbody
+                        || hit.collider is CharacterController
+                        || hit.transform.IsChildOf(Refs.observerMirror.transform)
+                        || group.Contains(hit.collider.GetComponentInParent<BoatRefs>())
+                    )
+                        continue;
+                    return $"blocked by {hit.collider.name}";
+                }
+            }
             var scale = boat.transform.lossyScale;
             var center = release.position + release.rotation * Vector3.Scale(hull.center, scale);
             var axis =
@@ -162,6 +193,16 @@ namespace SailCLI.Boat
                 )
             )
             {
+                if (
+                    boarding
+                    && (
+                        collider.transform.IsChildOf(Refs.charController.transform)
+                        || collider.transform.IsChildOf(Refs.observerMirror.transform)
+                    )
+                )
+                    continue;
+                if (group != null && group.Contains(collider.GetComponentInParent<BoatRefs>()))
+                    continue;
                 if (
                     !collider.transform.IsChildOf(boat.transform)
                     && !Physics.GetIgnoreLayerCollision(

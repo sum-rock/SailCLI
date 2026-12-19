@@ -1,5 +1,6 @@
 // Waits for island scenery, runs the command's arrival step and restores visibility.
 using System;
+using SailCLI.Boat;
 
 namespace SailCLI.Util
 {
@@ -38,16 +39,13 @@ namespace SailCLI.Util
         Shipyard,
     }
 
-    internal interface IBoatDestination : IIslandDestination
+    internal interface IBoatDestination : IIslandDestination, IBoatTransfer
     {
         bool PlayerAboard { get; }
         string UnavailableReason { get; }
         ConsoleLine WithActiveBoat(Func<ConsoleLine> action);
         string Prepare(BoatTarget target);
-        void Apply();
-        bool ResetSafeState();
         void Recenter();
-        void Restore();
     }
 
     internal interface ITradeOffice : IIslandDestination
@@ -58,52 +56,62 @@ namespace SailCLI.Util
     internal abstract class IslandMove : IDisposable
     {
         protected readonly string name;
-        private readonly IIslandDestination destination;
+        private readonly IIslandDestination[] destinations;
         private readonly float deadline;
-        private IslandDistances original;
-        private bool loading;
+        private readonly IslandDistances[] original;
+        private int loading;
         private int readyFrames;
 
         protected abstract string Location { get; }
         protected abstract string Unavailable { get; }
         protected abstract ConsoleLine Arrive();
-        public string StartMessage => $"Locating the {Location} on {name}...";
+        public string StartMessage => $"Locating {Location}...";
 
         protected IslandMove(string name, IIslandDestination destination, float now)
+            : this(name, new[] { destination }, now) { }
+
+        protected IslandMove(string name, IIslandDestination[] destinations, float now)
         {
             this.name = name;
-            this.destination = destination;
+            this.destinations = destinations;
+            original = new IslandDistances[destinations.Length];
             deadline = now + 30f;
         }
 
         public void Dispose()
         {
-            if (loading)
-                destination.Distances = original;
+            while (loading > 0)
+            {
+                loading--;
+                destinations[loading].Distances = original[loading];
+            }
         }
 
         public ConsoleLine? Update(float now)
         {
-            if (!destination.CanMove)
+            if (Array.Exists(destinations, destination => !destination.CanMove))
                 return ConsoleLine.Error(Unavailable);
             if (now >= deadline)
-                return ConsoleLine.Error($"Timed out loading the {Location} on {name}.");
+                return ConsoleLine.Error($"Timed out loading {Location}.");
 
-            if (!loading)
+            if (loading == 0)
             {
                 // Let IslandHorizon own scene loading, cooldowns and unloading.
-                float distance = destination.Distance + 1000f;
-                original = destination.Distances;
-                loading = true;
-                destination.Distances = new IslandDistances(
-                    load: Math.Max(distance, original.Load),
-                    emerged: Math.Max(distance, original.Emerged),
-                    sunk: Math.Max(distance, original.Sunk)
-                );
+                foreach (var destination in destinations)
+                {
+                    float distance = destination.Distance + 1000f;
+                    var saved = destination.Distances;
+                    original[loading++] = saved;
+                    destination.Distances = new IslandDistances(
+                        load: Math.Max(distance, saved.Load),
+                        emerged: Math.Max(distance, saved.Emerged),
+                        sunk: Math.Max(distance, saved.Sunk)
+                    );
+                }
                 return null;
             }
 
-            if (!destination.IsReady)
+            if (Array.Exists(destinations, destination => !destination.IsReady))
             {
                 readyFrames = 0;
                 return null;
