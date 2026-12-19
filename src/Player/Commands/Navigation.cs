@@ -11,7 +11,7 @@ namespace SailCLI.Player
             public const string Coords = "player moveto coords <latitude> <longitude>";
             public const string Object = "player moveto object <object id>";
             public const string Up = "player moveto up [meters]";
-            public const string Target = "<island|boat|port|object> <target>";
+            public const string Target = "<island|boat|port|object> <id>";
             private const string Measure = "player get <distance|heading> " + Target;
 
             public static ConsoleLine Get(string[] args, IGameWorld world)
@@ -24,24 +24,17 @@ namespace SailCLI.Player
                     && args[2].Equals("coords", StringComparison.OrdinalIgnoreCase)
                 )
                     return world.GetCoordinates();
-                if (args.Length < 5)
+                if (args.Length != 5)
                     return ConsoleLine.Error(usage);
                 bool heading = args[2].Equals("heading", StringComparison.OrdinalIgnoreCase);
                 if (!heading && !args[2].Equals("distance", StringComparison.OrdinalIgnoreCase))
                     return ConsoleLine.Error(usage);
                 string kind = args[3].ToLowerInvariant();
-                if (kind == "port")
-                {
-                    string name = string.Join(" ", args, 4, args.Length - 4).Trim('"');
-                    if (string.IsNullOrWhiteSpace(name))
-                        return ConsoleLine.Error(usage);
-                    return world.Measure(heading, kind, name);
-                }
-                if (args.Length != 5 || (kind != "boat" && kind != "island" && kind != "object"))
+                if (kind != "boat" && kind != "island" && kind != "object" && kind != "port")
                     return ConsoleLine.Error(usage);
-                if (kind != "boat" && !Movement.TryIndex(args[4], out _))
-                    return ConsoleLine.Error(usage);
-                return world.Measure(heading, kind, args[4]);
+                if (!Movement.TryIndex(args[4], out int id))
+                    return ConsoleLine.Error($"Use a numeric ID from world list {kind}s.");
+                return world.Measure(heading, kind, id);
             }
 
             public static ConsoleLine Move(string[] args, Movement movement)

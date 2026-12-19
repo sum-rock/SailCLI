@@ -114,7 +114,7 @@ namespace SailCLI.Util
             return error == null ? BoatBoarding.Board(boat, index) : ConsoleLine.Error(error);
         }
 
-        public IEnumerable<(int Id, string Name)> Boats()
+        private static IEnumerable<(int Id, string Name)> Boats()
         {
             var objects = SaveLoadManager.instance
                 ? SaveLoadManager.instance.GetCurrentObjects()

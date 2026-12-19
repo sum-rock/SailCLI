@@ -8,16 +8,16 @@ namespace SailCLI.World
 {
     internal static partial class WorldCommand
     {
-        private static string Query(string[] args) =>
-            args.Length <= 3 ? "" : string.Join(" ", args, 3, args.Length - 3).Trim('"').Trim();
-
         private static class ListCommand
         {
             public static void Execute(string[] args, List<ConsoleLine> output, IGameWorld world)
             {
                 bool search = args[1].Equals("find", StringComparison.OrdinalIgnoreCase);
                 string kind = args.Length > 2 ? args[2].ToLowerInvariant() : "";
-                string query = Query(args);
+                string query =
+                    args.Length <= 3
+                        ? ""
+                        : string.Join(" ", args, 3, args.Length - 3).Trim('"').Trim();
                 if (search)
                 {
                     if (kind != "item" || query.Length == 0)
@@ -34,6 +34,7 @@ namespace SailCLI.World
                         "boats",
                         "islands",
                         "items",
+                        "goods",
                         "ports",
                         "objects",
                         "sails",
@@ -43,7 +44,7 @@ namespace SailCLI.World
                 {
                     output.Add(
                         ConsoleLine.Error(
-                            "Usage: world list <boats|islands|items|ports|objects|sails|regions>."
+                            "Usage: world list <boats|islands|items|goods|ports|objects|sails|regions>."
                         )
                     );
                     return;

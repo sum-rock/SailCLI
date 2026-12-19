@@ -19,10 +19,10 @@ namespace SailCLI.Boat
     {
         private static class Condition
         {
-            public const string Get = "boat get <damage|water> [boat]";
-            public const string Damage = "boat set damage [boat] <0-100>";
-            public const string Water = "boat set water [boat] <amount>";
-            public const string Owned = "boat set owned [boat] <true|false>";
+            public const string Get = "boat get <damage|water> [boat id]";
+            public const string Damage = "boat set damage [boat id] <0-100>";
+            public const string Water = "boat set water [boat id] <amount>";
+            public const string Owned = "boat set owned [boat id] <true|false>";
 
             public static ConsoleLine Execute(string[] args, IGameWorld world)
             {
@@ -45,9 +45,9 @@ namespace SailCLI.Boat
                 int? id = null;
                 if (args.Length == required + 1)
                 {
-                    if (!Movement.TryBoatId(world, args[3], out int index))
+                    if (!Movement.TryIndex(args[3], out int index))
                         return ConsoleLine.Error(
-                            usage + " Use a unique boat name or ID. See world list boats."
+                            usage + " Use a numeric ID from world list boats."
                         );
                     id = index;
                 }

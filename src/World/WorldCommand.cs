@@ -24,7 +24,7 @@ namespace SailCLI.World
             );
             lines.Add(
                 ConsoleLine.Command(
-                    "world list <items|ports|objects|sails|regions>",
+                    "world list <items|goods|ports|objects|sails|regions>",
                     "Show names and IDs."
                 )
             );
@@ -33,15 +33,8 @@ namespace SailCLI.World
             );
             lines.Add(ConsoleLine.Command("world get time", "Show local and global time."));
             lines.Add(ConsoleLine.Command("world get region", "Show weather and port region."));
-            lines.Add(
-                ConsoleLine.Command("world get price <good name>", "Compare prices across ports.")
-            );
-            lines.Add(
-                ConsoleLine.Command(
-                    "world get prices <port>",
-                    "Show prices at a port by name or ID."
-                )
-            );
+            lines.Add(ConsoleLine.Command(Trade.PriceSyntax, "Compare prices across ports."));
+            lines.Add(ConsoleLine.Command(Trade.PricesSyntax, "Show prices at a port by ID."));
             lines.Add(
                 ConsoleLine.Command("world respawn shops", "Restock empty slots within 28 miles.")
             );
@@ -54,7 +47,7 @@ namespace SailCLI.World
             );
             lines.Add(
                 ConsoleLine.Command(
-                    "world export parts [boat]",
+                    "world export parts [boat id]",
                     "Export parts for one boat or all."
                 )
             );

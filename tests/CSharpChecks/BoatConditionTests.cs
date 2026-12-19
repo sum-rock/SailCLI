@@ -23,7 +23,7 @@ namespace SailCLI.Tests
         }
 
         [Fact]
-        public void ReadsAndSetsDamageWithCurrentLastNamedAndNumberedBoats()
+        public void ReadsAndSetsDamageWithCurrentLastAndNumberedBoats()
         {
             Assert.Equal("Test boat damage: 25%.", Execute("boat get damage").Text);
             Assert.Equal(42, world.SelectedBoat);
@@ -31,7 +31,7 @@ namespace SailCLI.Tests
             Assert.False(Execute("boat set damage 12.5").IsError);
             Assert.Equal(77, world.SelectedBoat);
             Assert.Equal(0.125f, Boat.Damage);
-            Assert.Equal("Test boat damage: 12.5%.", Execute("boat GET DAMAGE CoG").Text);
+            Assert.Equal("Test boat damage: 12.5%.", Execute("boat GET DAMAGE 40").Text);
             Assert.Equal(40, world.SelectedBoat);
             Assert.False(Execute("boat set damage 42 100").IsError);
             Assert.Equal(42, world.SelectedBoat);
@@ -50,7 +50,7 @@ namespace SailCLI.Tests
         [InlineData("200", 1f)]
         public void ConvertsWaterToCapacityFraction(string amount, float expected)
         {
-            var result = Execute("boat set water cog " + amount);
+            var result = Execute("boat set water 40 " + amount);
             Assert.False(result.IsError);
             Assert.Equal(40, world.SelectedBoat);
             Assert.Equal(expected, Boat.Water);
@@ -88,7 +88,7 @@ namespace SailCLI.Tests
             Boat.HasDamageModel = false;
             Assert.True(Execute("boat get damage").IsError);
             Assert.True(Execute("boat set water 1").IsError);
-            Assert.False(Execute("boat SET OWNED cog TRUE").IsError);
+            Assert.False(Execute("boat SET OWNED 40 TRUE").IsError);
             Assert.True(Boat.Owned);
             Assert.Contains("reload", Execute("boat set owned false").Text);
             Assert.False(Boat.Owned);
@@ -153,7 +153,10 @@ namespace SailCLI.Tests
         [InlineData("boat set damage -1")]
         [InlineData("boat set damage NaN")]
         [InlineData("boat set damage 999 1")]
-        [InlineData("boat set damage cog 1 extra")]
+        [InlineData("boat get damage gloriana")]
+        [InlineData("boat set damage gloriana 1")]
+        [InlineData("boat set owned gloriana true")]
+        [InlineData("boat set damage 40 1 extra")]
         [InlineData("boat set water -1")]
         [InlineData("boat set water 201")]
         [InlineData("boat set water 101%")]

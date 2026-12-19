@@ -8,9 +8,9 @@ namespace SailCLI.Boat
     {
         private static class DirectMove
         {
-            public const string Player = "boat moveto player [boat]";
+            public const string Player = "boat moveto player [boat id]";
             public const string Coords =
-                "boat moveto coords [boat] <latitude> <longitude> [nearby]";
+                "boat moveto coords [boat id] <latitude> <longitude> [nearby]";
 
             public static ConsoleLine Execute(string[] args, Movement movement)
             {
@@ -27,9 +27,9 @@ namespace SailCLI.Boat
                 int? boat = null;
                 if (selectors == 1)
                 {
-                    if (!Movement.TryBoatId(world, args[3], out int id))
+                    if (!Movement.TryIndex(args[3], out int id))
                         return ConsoleLine.Error(
-                            usage + " Use a unique boat name or ID. See world list boats."
+                            usage + " Use a numeric ID from world list boats."
                         );
                     boat = id;
                 }

@@ -1,5 +1,4 @@
 // Resolves scene targets and positions in the observer's floating-origin frame.
-using System;
 using SailCLI.Boat;
 using UnityEngine;
 
@@ -35,7 +34,7 @@ namespace SailCLI.Util
             return $"Latitude and longitude: {ObserverCoords()}";
         }
 
-        public ConsoleLine Measure(bool heading, string kind, string target)
+        public ConsoleLine Measure(bool heading, string kind, int target)
         {
             if (!Refs.observerMirror)
                 return ConsoleLine.Error("Player position is unavailable.");
@@ -51,39 +50,20 @@ namespace SailCLI.Util
             );
         }
 
-        private Vector3? ResolveTarget(string kind, string target)
+        private Vector3? ResolveTarget(string kind, int index)
         {
-            bool numeric = Movement.TryIndex(target, out int index);
             if (kind == "port")
             {
                 if (Port.ports != null)
                     foreach (var port in Port.ports)
-                        if (
-                            port
-                            && (
-                                numeric
-                                    ? port.portIndex == index
-                                    : string.Equals(
-                                        target,
-                                        port.GetPortName(),
-                                        StringComparison.OrdinalIgnoreCase
-                                    )
-                            )
-                        )
+                        if (port && port.portIndex == index)
                             return port.transform.position;
                 return null;
             }
             if (kind == "boat")
-            {
-                if (
-                    Movement.TryBoatId(this, target, out index)
-                    && FindBoat(index, out var boat) == null
-                )
-                    return boat.transform.position;
-                return null;
-            }
-            if (!numeric)
-                return null;
+                return FindBoat(index, out var boat) == null
+                    ? boat.transform.position
+                    : (Vector3?)null;
             if (kind == "island" && index < IslandCount && Refs.islands[index])
             {
                 var island = Refs.islands[index];

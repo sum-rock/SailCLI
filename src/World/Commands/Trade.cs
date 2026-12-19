@@ -1,5 +1,4 @@
 // Resolves a good or port before reading its live market prices.
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using SailCLI.Util;
@@ -10,6 +9,9 @@ namespace SailCLI.World
     {
         private static class Trade
         {
+            public const string PriceSyntax = "world get price <good id>";
+            public const string PricesSyntax = "world get prices <port id>";
+
             public static void Execute(
                 string[] args,
                 List<ConsoleLine> output,
@@ -17,48 +19,24 @@ namespace SailCLI.World
                 bool byPort
             )
             {
-                string query = Query(args);
                 string target = byPort ? "port" : "good";
-                if (query.Length == 0)
+                if (args.Length != 4 || !Movement.TryIndex(args[3], out int id))
                 {
                     output.Add(
                         ConsoleLine.Error(
-                            byPort
-                                ? "Usage: world get prices <port>."
-                                : "Usage: world get price <good name>."
+                            $"Usage: {(byPort ? PricesSyntax : PriceSyntax)}. See world list {target}s."
                         )
                     );
                     return;
                 }
-                bool numeric = Movement.TryIndex(query, out int id);
-                var matches = world
-                    .Catalog(byPort ? "ports" : "goods")
-                    .Where(row =>
-                        numeric
-                            ? row.Id == id
-                            : row.Name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
-                    )
-                    .ToList();
-                if (matches.Count > 1)
-                {
-                    var exact = matches
-                        .Where(row => row.Name.Equals(query, StringComparison.OrdinalIgnoreCase))
-                        .ToList();
-                    if (exact.Count > 0)
-                        matches = exact;
-                }
-                if (matches.Count != 1)
+                var match = world.Catalog(target + "s").FirstOrDefault(row => row.Id == id);
+                if (match.Name == null)
                 {
                     output.Add(
-                        ConsoleLine.Error(
-                            matches.Count == 0
-                                ? $"Unknown {target}: {query}."
-                                : $"Multiple matches for {query}. Use a full name or ID."
-                        )
+                        ConsoleLine.Error($"Unknown {target} ID {id}. See world list {target}s.")
                     );
                     return;
                 }
-                var match = matches[0];
                 int start = output.Count;
                 foreach (var price in world.Prices(byPort, match.Id))
                 {

@@ -1,5 +1,4 @@
 // Adds to or replaces one currency balance.
-using System;
 using SailCLI.Util;
 
 namespace SailCLI.Player
@@ -8,8 +7,8 @@ namespace SailCLI.Player
     {
         private static class GiveMoney
         {
-            public const string Syntax = "player give money <lions|dragons|crowns|gold> <amount>";
-            public const string SetSyntax = "player set money <lions|dragons|crowns|gold> <amount>";
+            public const string Syntax = "player give money <currency id> <amount>";
+            public const string SetSyntax = "player set money <currency id> <amount>";
             private const string Usage = "Usage: " + Syntax + ". Enter a positive whole number.";
 
             // PlayerGold.currency stores the three regional currencies before Gold Lions.
@@ -23,10 +22,9 @@ namespace SailCLI.Player
                 if (args.Length != 5 || !TryAmount(args[4], out int amount, allowZero: replace))
                     return ConsoleLine.Error(usage);
 
-                string currency = args[3].ToLowerInvariant();
-                int index = Array.IndexOf(Currencies, currency);
-                if (index < 0)
+                if (!Movement.TryIndex(args[3], out int index) || index >= Currencies.Length)
                     return ConsoleLine.Error(usage);
+                string currency = Currencies[index];
                 if (!world.IsLoaded)
                     return ConsoleLine.Error("Load a world before changing money.");
 

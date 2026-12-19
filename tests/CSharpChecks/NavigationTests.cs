@@ -71,20 +71,6 @@ namespace SailCLI.Tests
             Assert.True(corner.OffsetBy(east: 10, north: -10).InWorld);
         }
 
-        [Fact]
-        public void ResolvesLiveBoatNamesWithoutGuessingAnId()
-        {
-            world.RegisteredBoats = new[] { (932, "Trade-Cog"), (40, "Another") };
-            Assert.False(Execute("boat moveto player cog").IsError);
-            Assert.Equal(932, world.SelectedBoat);
-            world.RegisteredBoats = new[] { (12, "Trade-Cog"), (23, "Cog") };
-            Assert.True(Execute("boat moveto player COG").IsError);
-            Assert.True(Execute("boat moveto player junk").IsError);
-            Assert.Equal(932, world.SelectedBoat);
-            Assert.False(Execute("boat moveto player 23").IsError);
-            Assert.Equal(23, world.SelectedBoat);
-        }
-
         [Theory]
         [InlineData("boat moveto coords 77 32 4 nearby")]
         [InlineData("player moveto coords 32 4")]
@@ -169,10 +155,9 @@ namespace SailCLI.Tests
         }
 
         [Theory]
-        [InlineData("player get heading port Gold Rock City", "heading port Gold Rock City")]
+        [InlineData("player get heading port 8", "heading port 8")]
         [InlineData("player GET DISTANCE PORT 12", "distance port 12")]
-        [InlineData("player get distance port \"Sen'na\"", "distance port Sen'na")]
-        [InlineData("player get distance boat dhow", "distance boat dhow")]
+        [InlineData("player get distance boat 40", "distance boat 40")]
         [InlineData("player get heading island 0", "heading island 0")]
         [InlineData("player get distance object 45", "distance object 45")]
         public void ResolvesNavigationArguments(string command, string expected) =>
@@ -202,7 +187,7 @@ namespace SailCLI.Tests
         [InlineData("boat moveto coords 31 2.5", 42, false)]
         [InlineData("boat moveto coords 31 2.5 nearby", 42, true)]
         [InlineData("boat moveto coords 77 31 2.5", 77, false)]
-        [InlineData("boat moveto coords COG 31 2.5 NEARBY", 40, true)]
+        [InlineData("boat moveto coords 40 31 2.5 NEARBY", 40, true)]
         public void DistinguishesBoatFromLatitude(string command, int expected, bool nearby)
         {
             Assert.False(Execute(command).IsError);
@@ -214,7 +199,7 @@ namespace SailCLI.Tests
         [Theory]
         [InlineData("boat moveto player", 42)]
         [InlineData("boat moveto player 77", 77)]
-        [InlineData("boat moveto player junk", 80)]
+        [InlineData("boat moveto player 80", 80)]
         public void RequestsBoardingAtPlayer(string command, int expected)
         {
             Assert.False(Execute(command).IsError);
@@ -239,6 +224,10 @@ namespace SailCLI.Tests
         [InlineData("player moveto up 1 2")]
         [InlineData("player get coords 4")]
         [InlineData("player get heading port")]
+        [InlineData("player get heading port Gold Rock City")]
+        [InlineData("player get distance port Sen'na")]
+        [InlineData("player get distance port -1")]
+        [InlineData("player get heading port 1.5")]
         [InlineData("player get distance object -1")]
         [InlineData("player get distance island 1 2")]
         [InlineData("player get distance ship 1")]
@@ -246,6 +235,11 @@ namespace SailCLI.Tests
         [InlineData("boat moveto coords 42 0 NaN")]
         [InlineData("boat moveto coords 1 2 bogus")]
         [InlineData("boat moveto coords -1 2 3")]
+        [InlineData("boat moveto player gloriana")]
+        [InlineData("boat moveto coords gloriana 32 4 nearby")]
+        [InlineData("player get distance boat dhow")]
+        [InlineData("player get heading boat gloriana")]
+        [InlineData("player get heading boat 1.5")]
         [InlineData("boat moveto player nearby")]
         [InlineData("boat moveto player 42 77")]
         public void RejectsMalformedInputs(string command)

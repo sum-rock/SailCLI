@@ -36,13 +36,12 @@ namespace SailCLI.Util
         int? GetReputation(int region);
         void AddReputation(int region, int amount);
         float Now { get; }
-        IEnumerable<(int Id, string Name)> Boats();
         IIslandDestination[] SceneryAt(Coordinates coords, bool nearby);
         int IslandCount { get; }
         string IslandName(int index);
         void SetNeeds(int? hunger, int? sleep, int? thirst);
         ConsoleLine GetCoordinates();
-        ConsoleLine Measure(bool heading, string kind, string target);
+        ConsoleLine Measure(bool heading, string kind, int target);
         ConsoleLine MovePlayerToObject(int index);
         ConsoleLine MovePlayerUp(float meters);
         ConsoleLine MovePlayerTo(Coordinates coords);
@@ -79,33 +78,6 @@ namespace SailCLI.Util
             if (target.Length >= 2 && target[0] == '"' && target[target.Length - 1] == '"')
                 target = target.Substring(1, target.Length - 2);
             return int.TryParse(target, NumberStyles.None, CultureInfo.InvariantCulture, out index);
-        }
-
-        public static bool TryBoatId(IGameWorld world, string selector, out int index)
-        {
-            if (TryIndex(selector, out index))
-                return true;
-            if (!world.IsLoaded || string.IsNullOrWhiteSpace(selector))
-                return false;
-
-            // Match a whole name or a distinct word in the registered name. Never guess between boats.
-            int? match = null;
-            foreach (var boat in world.Boats())
-            {
-                if (
-                    !string.Equals(boat.Name, selector, StringComparison.OrdinalIgnoreCase)
-                    && !Array.Exists(
-                        boat.Name.Split(' ', '_', '-', '(', ')'),
-                        word => word.Equals(selector, StringComparison.OrdinalIgnoreCase)
-                    )
-                )
-                    continue;
-                if (match.HasValue)
-                    return false;
-                match = boat.Id;
-            }
-            index = match.GetValueOrDefault();
-            return match.HasValue;
         }
 
         public ConsoleLine AtCoordinates(Coordinates coords, bool nearby, Func<ConsoleLine> arrive)

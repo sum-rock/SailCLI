@@ -45,31 +45,31 @@ namespace SailCLI.Tests
         }
 
         [Theory]
-        [InlineData("lions", 0)]
-        [InlineData("DRAGONS", 1)]
-        [InlineData("crowns", 2)]
-        [InlineData("gold", 3)]
-        public void SetsOnlySelectedBalance(string currency, int index)
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void SetsOnlySelectedBalance(int index)
         {
             var expected = (int[])world.PlayerBalances.Clone();
             foreach (int amount in new[] { int.MaxValue, 15, 0 })
             {
-                Assert.False(Execute($"player set money {currency} {amount}").IsError);
+                Assert.False(Execute($"player set money {index} {amount}").IsError);
                 expected[index] = amount;
                 Assert.Equal(expected, world.PlayerBalances);
             }
         }
 
         [Theory]
-        [InlineData("alankh", 0)]
-        [InlineData("Emerald", 1)]
-        [InlineData("aestrin", 2)]
-        public void ReplacesRegionalPointsEvenWhenDecreasing(string region, int index)
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        public void ReplacesRegionalPointsEvenWhenDecreasing(int index)
         {
             var expected = (int[])world.Reputation.Clone();
             foreach (int level in new[] { 10, 4, 0 })
             {
-                Assert.False(Execute($"player set level {region} {level}").IsError);
+                Assert.False(Execute($"player set level {index} {level}").IsError);
                 expected[index] = world.RequiredReputation(level);
                 Assert.Equal(expected, world.Reputation);
             }
@@ -110,8 +110,8 @@ namespace SailCLI.Tests
         [InlineData("player get needs")]
         [InlineData("player set needs decay off")]
         [InlineData("player set walkspeed 2")]
-        [InlineData("player set money gold 0")]
-        [InlineData("player set level emerald 10")]
+        [InlineData("player set money 3 0")]
+        [InlineData("player set level 1 10")]
         [InlineData("player get weight")]
         [InlineData("player cook food")]
         [InlineData("player smoke food")]
@@ -142,14 +142,14 @@ namespace SailCLI.Tests
         [InlineData("player set walkspeed NaN")]
         [InlineData("player set walkspeed Infinity")]
         [InlineData("player set walkspeed 1 extra")]
-        [InlineData("player set money silver 123")]
-        [InlineData("player set money gold -1")]
-        [InlineData("player set money gold 12.5")]
-        [InlineData("player set money lions 2147483648")]
-        [InlineData("player set level emerald 11")]
-        [InlineData("player set level alankh -1")]
-        [InlineData("player set level unknown 1")]
-        [InlineData("player set level emerald 2.5")]
+        [InlineData("player set money gold 123")]
+        [InlineData("player set money 3 -1")]
+        [InlineData("player set money 3 12.5")]
+        [InlineData("player set money 0 2147483648")]
+        [InlineData("player set level 1 11")]
+        [InlineData("player set level 0 -1")]
+        [InlineData("player set level emerald 1")]
+        [InlineData("player set level 1 2.5")]
         [InlineData("player cook")]
         [InlineData("player smoke item")]
         [InlineData("player cook food extra")]

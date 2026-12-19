@@ -176,10 +176,6 @@ namespace SailCLI.Tests
         public void AddReputation(int region, int amount) => Reputation[region] += amount;
 
         public float Now { get; set; } = 50f;
-        public (int Id, string Name)[] RegisteredBoats = { (40, "Boat_Cog"), (80, "Junk") };
-
-        public IEnumerable<(int Id, string Name)> Boats() => RegisteredBoats;
-
         public IIslandDestination[] Scenery { get; set; } = Array.Empty<IIslandDestination>();
 
         public IIslandDestination[] SceneryAt(Coordinates coords, bool nearby) => Scenery;
@@ -237,7 +233,7 @@ namespace SailCLI.Tests
 
         public ConsoleLine GetCoordinates() => "Latitude and longitude: 36 0";
 
-        public ConsoleLine Measure(bool heading, string kind, string target) =>
+        public ConsoleLine Measure(bool heading, string kind, int target) =>
             $"{(heading ? "heading" : "distance")} {kind} {target}";
 
         public ConsoleLine MovePlayerTo(Coordinates coords)
