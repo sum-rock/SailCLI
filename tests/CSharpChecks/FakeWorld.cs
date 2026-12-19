@@ -225,7 +225,7 @@ namespace SailCLI.Tests
 
         public int? BoardingTarget { get; private set; }
         public int? SelectedBoat { get; private set; }
-        public int? DestinationIsland { get; private set; }
+        public int? DestinationPort { get; private set; }
 
         public Coordinates? TargetCoords { get; private set; }
         public float? Height { get; private set; }
@@ -284,7 +284,7 @@ namespace SailCLI.Tests
             return sails.Result();
         }
 
-        public string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination)
+        public string PrepareBoatMove(int portId, int? boatId, out IBoatDestination destination)
         {
             destination = null;
             if (!boatId.HasValue && !Aboard)
@@ -292,16 +292,27 @@ namespace SailCLI.Tests
             if (boatId.HasValue && boatId != 42 && boatId != 77)
                 return "Unknown boat ID.";
 
-            DestinationIsland = index;
+            DestinationPort = portId;
             SelectedBoat = boatId ?? 42;
             Destination.PlayerAboard = Aboard && SelectedBoat == 42;
             destination = Destination;
             return null;
         }
 
-        public bool TryGetIsland(int index, out ITradeOffice office)
+        // Two ports share an island. Only West Bay has a trade office.
+        public string PortName(int portId) =>
+            portId switch
+            {
+                8 => "West Bay",
+                3 => "Reef Harbor",
+                _ => null,
+            };
+
+        public bool HasTradeOffice(int islandId) => IslandAvailable && islandId == 1;
+
+        public bool TryGetPortOffice(int portId, out ITradeOffice office)
         {
-            office = IslandAvailable && index == 1 ? this : null;
+            office = IslandAvailable && portId == 8 ? this : null;
             return IslandAvailable;
         }
 

@@ -11,15 +11,15 @@ namespace SailCLI.Boat
         {
             lines.Add(
                 ConsoleLine.Command(
-                    "boat moveto island [boat id] <island id>",
-                    "Dock the selected or current boat.",
+                    "boat moveto port [boat id] <port id>",
+                    "Dock the selected or current boat at a port.",
                     startsSection: true
                 )
             );
             lines.Add(
                 ConsoleLine.Command(
-                    "boat moveto shipyard [boat id] <island id>",
-                    "Take the selected or current boat to a yard."
+                    "boat moveto shipyard [boat id] <port id>",
+                    "Use the shipyard on the port's island."
                 )
             );
             lines.Add(

@@ -51,8 +51,10 @@ namespace SailCLI.Util
         void SetDrive(float speed);
         bool TrySetDamageEnabled(bool enabled);
         ConsoleLine SetSails(bool unfurl);
-        string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination);
-        bool TryGetIsland(int index, out ITradeOffice office);
+        string PrepareBoatMove(int portId, int? boatId, out IBoatDestination destination);
+        string PortName(int portId);
+        bool TryGetPortOffice(int portId, out ITradeOffice office);
+        bool HasTradeOffice(int islandId);
     }
 
     internal sealed class Movement

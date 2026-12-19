@@ -9,9 +9,9 @@ namespace SailCLI.Player
         private sealed class MoveTo : IslandMove
         {
             public const string Usage =
-                "Usage: player moveto island <index> or player moveto boat <id>.";
+                "Usage: player moveto port <port id> or player moveto boat <boat id>.";
             private readonly ITradeOffice office;
-            protected override string Location => $"the trade office on {name}";
+            protected override string Location => $"the trade office at {name}";
             protected override string Unavailable => "Cannot move the player right now.";
 
             private MoveTo(string name, ITradeOffice office, float now)
@@ -26,7 +26,7 @@ namespace SailCLI.Player
                     args.Length == 4 && args[2].Equals("boat", StringComparison.OrdinalIgnoreCase);
                 if (
                     args.Length != 4
-                    || (!boarding && !args[2].Equals("island", StringComparison.OrdinalIgnoreCase))
+                    || (!boarding && !args[2].Equals("port", StringComparison.OrdinalIgnoreCase))
                     || !Movement.TryIndex(args[3], out int index)
                 )
                     return ConsoleLine.Error(Usage);
@@ -35,15 +35,13 @@ namespace SailCLI.Player
                     return ConsoleLine.Error("Load a world before moving the player or boat.");
                 if (boarding)
                     return world.MoveToBoat(index);
-                string name = index < world.IslandCount ? world.IslandName(index) : null;
+                string name = world.PortName(index);
                 if (name == null)
-                    return ConsoleLine.Error(
-                        $"Unknown island index {index}. See world list islands."
-                    );
-                if (!world.TryGetIsland(index, out var office))
-                    return ConsoleLine.Error($"Cannot load island \"{name}\".");
+                    return ConsoleLine.Error($"Unknown port ID {index}. See world list ports.");
+                if (!world.TryGetPortOffice(index, out var office))
+                    return ConsoleLine.Error($"Cannot load port \"{name}\".");
                 if (office == null)
-                    return ConsoleLine.Error($"Island \"{name}\" has no trade office.");
+                    return ConsoleLine.Error($"Port \"{name}\" has no trade office.");
                 return movement.Start(new MoveTo(name, office, world.Now));
             }
 
@@ -62,7 +60,7 @@ namespace SailCLI.Player
                     }
                 }
                 return ConsoleLine.Error(
-                    $"No clear standing space in front of the trade office on {name}."
+                    $"No clear standing space in front of the trade office at {name}."
                 );
             }
         }

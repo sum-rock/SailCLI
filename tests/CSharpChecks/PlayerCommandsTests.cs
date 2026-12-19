@@ -8,9 +8,9 @@ namespace SailCLI.Tests
 {
     public sealed class PlayerCommandsTests
     {
-        private const string Command = "player moveto island 1";
-        private const string Started = "Locating the trade office on West Bay...";
-        private const string Moved = "Moved to the trade office on West Bay.";
+        private const string Command = "player moveto port 8";
+        private const string Started = "Locating the trade office at West Bay...";
+        private const string Moved = "Moved to the trade office at West Bay.";
         private readonly FakeWorld world = new();
         private readonly Movement movement;
         private readonly IslandDistances original;
@@ -243,7 +243,7 @@ namespace SailCLI.Tests
         [Fact]
         public void DistinguishesPlayerErrorsFromProgress()
         {
-            Assert.True(ExecuteLine("player moveto island 3").IsError);
+            Assert.True(ExecuteLine("player moveto port 3").IsError);
             Assert.False(ExecuteLine(Command).IsError);
             Assert.True(ExecuteLine(Command).IsError);
             world.Now += 30;
@@ -251,10 +251,10 @@ namespace SailCLI.Tests
         }
 
         [Theory]
-        [InlineData("PLAYER   MoveTo ISLAND 1")]
-        [InlineData("player moveto island \"1\"")]
+        [InlineData("PLAYER   MoveTo PORT 8")]
+        [InlineData("player moveto port \"8\"")]
         [InlineData(Command)]
-        public void ResolvesIslandIndex(string command)
+        public void ResolvesPortId(string command)
         {
             Assert.Equal(Started, Execute(command));
             Assert.Null(movement.Update());
@@ -263,32 +263,34 @@ namespace SailCLI.Tests
         }
 
         [Theory]
-        [InlineData("player moveto island")]
-        [InlineData("player moveto island \"West Bay\"")]
-        [InlineData("player moveto island Reef")]
-        [InlineData("player moveto island -1")]
-        [InlineData("player moveto island 1.5")]
-        [InlineData("player moveto island 2147483648")]
-        [InlineData("player moveto island \"\"")]
-        [InlineData("player moveto island \"   \"")]
-        [InlineData("player moveto island \"West Bay")]
-        [InlineData("player moveto island West Bay")]
-        [InlineData("player moveto island \"1\" extra")]
+        [InlineData("player moveto island 1")]
+        [InlineData("player moveto port")]
+        [InlineData("player moveto port \"West Bay\"")]
+        [InlineData("player moveto port Reef")]
+        [InlineData("player moveto port -1")]
+        [InlineData("player moveto port 1.5")]
+        [InlineData("player moveto port 2147483648")]
+        [InlineData("player moveto port \"\"")]
+        [InlineData("player moveto port \"   \"")]
+        [InlineData("player moveto port \"West Bay")]
+        [InlineData("player moveto port West Bay")]
+        [InlineData("player moveto port \"8\" extra")]
         [InlineData("player moveto boat foo")]
         public void RejectsMalformedCommands(string command)
         {
-            Assert.StartsWith("Usage: player moveto island <index>", Execute(command));
+            Assert.StartsWith("Usage: player moveto port <port id>", Execute(command));
             Assert.Null(movement.Update());
             Assert.Equal(original, world.Distances);
         }
 
         [Theory]
         [InlineData("0")]
+        [InlineData("1")]
         [InlineData("2")]
         [InlineData("99")]
         public void RejectsUnknownIndexes(string target)
         {
-            Assert.StartsWith("Unknown island", Execute("player moveto island " + target));
+            Assert.StartsWith("Unknown port", Execute("player moveto port " + target));
             Assert.Null(movement.Update());
         }
 
@@ -304,14 +306,17 @@ namespace SailCLI.Tests
         public void UnavailableIslandReportsLoadFailure()
         {
             world.IslandAvailable = false;
-            Assert.Equal("Cannot load island \"West Bay\".", Execute(Command));
+            Assert.Equal("Cannot load port \"West Bay\".", Execute(Command));
             Assert.Null(movement.Update());
         }
 
         [Fact]
         public void MissingOfficeDoesNotStartLoading()
         {
-            Assert.Equal("Island \"Reef\" has no trade office.", Execute("player moveto island 3"));
+            Assert.Equal(
+                "Port \"Reef Harbor\" has no trade office.",
+                Execute("player moveto port 3")
+            );
             Assert.Null(movement.Update());
             Assert.Empty(world.Attempts);
             Assert.Equal(original, world.Distances);
@@ -335,7 +340,7 @@ namespace SailCLI.Tests
             Assert.Null(movement.Update());
             world.IsReady = false;
             Assert.Null(movement.Update());
-            Assert.Equal("A move is already in progress.", Execute("player moveto island 3"));
+            Assert.Equal("A move is already in progress.", Execute("player moveto port 3"));
             world.IsReady = true;
             Assert.Equal(Moved, Finish());
             Assert.Single(world.Attempts);

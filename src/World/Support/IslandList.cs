@@ -1,4 +1,4 @@
-// Lists registered islands in index order using the same office lookup as player moveto.
+// Lists registered islands in index order with office and shipyard availability.
 using System.Collections.Generic;
 using SailCLI.Util;
 
@@ -31,7 +31,7 @@ namespace SailCLI.World
                     );
 
                 bool known = shipyards.TryGetValue(index, out bool hasShipyard);
-                bool hasOffice = world.TryGetIsland(index, out var office) && office != null;
+                bool hasOffice = world.HasTradeOffice(index);
                 output.Add(
                     new ConsoleLine(
                         text: index.ToString(),

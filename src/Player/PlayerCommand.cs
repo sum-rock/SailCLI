@@ -12,8 +12,8 @@ namespace SailCLI.Player
         {
             lines.Add(
                 ConsoleLine.Command(
-                    "player moveto island <island id>",
-                    "Go to the island's trade office.",
+                    "player moveto port <port id>",
+                    "Go to the port's trade office.",
                     startsSection: true
                 )
             );

@@ -54,11 +54,8 @@ namespace SailCLI.Util
         {
             if (kind == "port")
             {
-                if (Port.ports != null)
-                    foreach (var port in Port.ports)
-                        if (port && port.portIndex == index)
-                            return port.transform.position;
-                return null;
+                var port = PortAt(index);
+                return port ? port.transform.position : (Vector3?)null;
             }
             if (kind == "boat")
                 return FindBoat(index, out var boat) == null

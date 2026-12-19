@@ -180,7 +180,7 @@ namespace SailCLI.Util
                     IslandName(i),
                     coords.z,
                     coords.x,
-                    TryGetIsland(i, out var office) && office != null,
+                    HasTradeOffice(i),
                     shipyards.TryGetValue(i, out bool yard) ? yard : (bool?)null,
                     string.Join(" ", ports),
                 };

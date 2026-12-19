@@ -84,8 +84,8 @@ namespace SailCLI.Tests
 
         private void Start()
         {
-            Assert.Equal("Locating the shipyard on Reef...", Execute(Command));
-            Assert.Equal(3, world.DestinationIsland);
+            Assert.Equal("Locating the shipyard at Reef Harbor...", Execute(Command));
+            Assert.Equal(3, world.DestinationPort);
             Assert.Null(movement.Update());
             Assert.Equal(21000f, Destination.Distances.Load);
         }
@@ -105,7 +105,7 @@ namespace SailCLI.Tests
         [InlineData("boat moveto dock 1", true)]
         [InlineData("player moveto boat 9", true)]
         [InlineData("player moveto boat 42", false)]
-        [InlineData("boat moveto island 1", false)]
+        [InlineData("boat moveto port 8", false)]
         public void FlagsCommandErrorsWithoutColoringProgressOrSuccess(string command, bool error)
         {
             Assert.Equal(error, ExecuteLine(command).IsError);
@@ -130,7 +130,7 @@ namespace SailCLI.Tests
         {
             Assert.Equal("Moved to boat 42.", Execute(command));
             Assert.Equal(42, world.BoardingTarget);
-            Assert.Null(world.DestinationIsland);
+            Assert.Null(world.DestinationPort);
         }
 
         [Theory]
@@ -142,56 +142,68 @@ namespace SailCLI.Tests
         [InlineData("boat moveto shipyard 42 3 4")]
         [InlineData("boat moveto shipyard 42 -1")]
         [InlineData("boat moveto shipyard 3 extra")]
-        [InlineData("boat moveto island")]
-        [InlineData("boat moveto island Reef")]
-        [InlineData("boat moveto island -1")]
-        [InlineData("boat moveto island -1 3")]
-        [InlineData("boat moveto island boat 3")]
-        [InlineData("boat moveto island 42 -1")]
-        [InlineData("boat moveto island 42 3 4")]
+        [InlineData("boat moveto island 3")]
+        [InlineData("boat moveto port")]
+        [InlineData("boat moveto port Reef")]
+        [InlineData("boat moveto port -1")]
+        [InlineData("boat moveto port -1 3")]
+        [InlineData("boat moveto port boat 3")]
+        [InlineData("boat moveto port 42 -1")]
+        [InlineData("boat moveto port 42 3 4")]
         [InlineData("player moveto shipyard 1")]
         public void MalformedCommandsNeverMoveAnything(string command)
         {
             Assert.StartsWith("Usage:", Execute(command));
-            Assert.Null(world.DestinationIsland);
+            Assert.Null(world.DestinationPort);
             Assert.Null(world.BoardingTarget);
         }
 
         [Theory]
-        [InlineData("boat moveto island 3")]
-        [InlineData("BOAT MOVETO ISLAND \"3\"")]
+        [InlineData("boat moveto port 3")]
+        [InlineData("BOAT MOVETO PORT \"3\"")]
         public void MovesCurrentBoatToDockWithoutTradeOffice(string command)
         {
             Destination.IsReady = false;
-            Assert.Equal("Locating the dock on Reef...", Execute(command));
-            Assert.Equal(3, world.DestinationIsland);
+            Assert.Equal("Locating the dock at Reef Harbor...", Execute(command));
+            Assert.Equal(3, world.DestinationPort);
             Assert.Equal(42, world.SelectedBoat);
             Assert.Null(movement.Update());
             Assert.Null(movement.Update());
             Assert.Empty(Destination.Calls);
             Destination.IsReady = true;
-            Assert.Equal("Moved the boat to the dock on Reef.", Finish());
+            Assert.Equal("Moved the boat to the dock at Reef Harbor.", Finish());
             Assert.Equal(BoatTarget.Dock, Destination.Target);
             Assert.Equal(new[] { "prepare", "apply", "reset", "recenter" }, Destination.Calls);
         }
 
-        [Fact]
-        public void DockMoveRequiresKnownIslandAndCurrentBoat()
+        [Theory]
+        [InlineData("port")]
+        [InlineData("shipyard")]
+        public void UsesPortIdsIndependentOfIslandIndexes(string target)
         {
-            Assert.StartsWith("Unknown island", Execute("boat moveto island 2"));
+            Assert.StartsWith("Unknown port", Execute($"boat moveto {target} 1"));
+            Assert.False(movement.Pending);
+            Assert.Contains("at West Bay", Execute($"boat moveto {target} 8"));
+            Assert.Equal(8, world.DestinationPort);
+        }
+
+        [Fact]
+        public void DockMoveRequiresKnownPortAndCurrentBoat()
+        {
+            Assert.StartsWith("Unknown port", Execute("boat moveto port 2"));
             world.Aboard = false;
-            Assert.StartsWith("Board a boat", Execute("boat moveto island 3"));
+            Assert.StartsWith("Board a boat", Execute("boat moveto port 3"));
             Assert.False(movement.Pending);
             Assert.Empty(Destination.Calls);
         }
 
         [Theory]
-        [InlineData("No clear dock on Reef.")]
-        [InlineData("Island \"Reef\" has no dock.")]
+        [InlineData("No clear dock at Reef Harbor.")]
+        [InlineData("Port \"Reef Harbor\" has no dock.")]
         public void UnavailableDockDoesNotMoveBoat(string error)
         {
             Destination.Error = error;
-            Assert.StartsWith("Locating the dock", Execute("boat moveto island 3"));
+            Assert.StartsWith("Locating the dock", Execute("boat moveto port 3"));
             Assert.Null(movement.Update());
             Assert.Equal(error, Finish());
             Assert.Equal(BoatTarget.Dock, Destination.Target);
@@ -202,7 +214,7 @@ namespace SailCLI.Tests
         public void RejectedDockPlacementRollsBackWithoutRecentering()
         {
             Destination.RejectMove = true;
-            Assert.StartsWith("Locating the dock", Execute("boat moveto island 3"));
+            Assert.StartsWith("Locating the dock", Execute("boat moveto port 3"));
             Assert.Null(movement.Update());
             Assert.StartsWith("Boat physics rejected", Finish());
             Assert.False(Destination.AtDestination);
@@ -216,8 +228,8 @@ namespace SailCLI.Tests
         public void RejectsUnknownIdsAndMissingBoat()
         {
             Assert.StartsWith("Unknown boat", Execute("player moveto boat 9"));
-            Assert.StartsWith("Unknown island", Execute("boat moveto shipyard 2"));
-            Assert.Null(world.DestinationIsland);
+            Assert.StartsWith("Unknown port", Execute("boat moveto shipyard 2"));
+            Assert.Null(world.DestinationPort);
             world.Aboard = false;
             Assert.StartsWith("Board a boat", Execute(Command));
             Assert.Null(movement.Update());
@@ -227,8 +239,8 @@ namespace SailCLI.Tests
         [Theory]
         [InlineData(false, 42, "shipyard", "shipyard")]
         [InlineData(true, 77, "shipyard", "shipyard")]
-        [InlineData(false, 42, "island", "dock")]
-        [InlineData(true, 77, "island", "dock")]
+        [InlineData(false, 42, "port", "dock")]
+        [InlineData(true, 77, "port", "dock")]
         public void MovesSelectedBoatWithoutMovingOrRecenteringPlayer(
             bool aboard,
             int id,
@@ -238,15 +250,15 @@ namespace SailCLI.Tests
         {
             world.Aboard = aboard;
             Assert.Equal(
-                $"Locating the {location} on Reef...",
+                $"Locating the {location} at Reef Harbor...",
                 Execute($"boat moveto {target} {id} 3")
             );
             Assert.Equal(id, world.SelectedBoat);
-            Assert.Equal(3, world.DestinationIsland);
+            Assert.Equal(3, world.DestinationPort);
             Assert.Null(movement.Update());
-            Assert.Equal($"Moved boat {id} to the {location} on Reef.", Finish());
+            Assert.Equal($"Moved boat {id} to the {location} at Reef Harbor.", Finish());
             Assert.Equal(
-                target == "island" ? BoatTarget.Dock : BoatTarget.Shipyard,
+                target == "port" ? BoatTarget.Dock : BoatTarget.Shipyard,
                 Destination.Target
             );
             Assert.Null(world.BoardingTarget);
@@ -255,7 +267,7 @@ namespace SailCLI.Tests
 
         [Theory]
         [InlineData("BOAT MOVETO SHIPYARD \"42\" 3")]
-        [InlineData("BOAT MOVETO ISLAND \"42\" 3")]
+        [InlineData("BOAT MOVETO PORT \"42\" 3")]
         public void ExplicitCurrentBoatStillRecentersAfterPhysicsAcceptsMove(string command)
         {
             Assert.StartsWith("Locating", Execute(command));
@@ -267,10 +279,10 @@ namespace SailCLI.Tests
         [Fact]
         public void InvalidSelectionNeverFallsBackToCurrentBoat()
         {
-            Assert.StartsWith("Unknown boat", Execute("boat moveto island 99 3"));
-            Assert.StartsWith("Unknown island", Execute("boat moveto island 42 99"));
+            Assert.StartsWith("Unknown boat", Execute("boat moveto port 99 3"));
+            Assert.StartsWith("Unknown port", Execute("boat moveto port 42 99"));
             Assert.StartsWith("Unknown boat", Execute("boat moveto shipyard 99 3"));
-            Assert.StartsWith("Unknown island", Execute("boat moveto shipyard 42 99"));
+            Assert.StartsWith("Unknown port", Execute("boat moveto shipyard 42 99"));
             Assert.False(movement.Pending);
             Assert.Null(world.SelectedBoat);
             Assert.Empty(Destination.Calls);
@@ -299,7 +311,7 @@ namespace SailCLI.Tests
             Assert.StartsWith("A move", Execute("player moveto boat 42"));
             Assert.Null(world.BoardingTarget);
             Destination.IsReady = true;
-            Assert.Equal("Moved the boat to the shipyard on Reef.", Finish());
+            Assert.Equal("Moved the boat to the shipyard at Reef Harbor.", Finish());
             Assert.Equal(BoatTarget.Shipyard, Destination.Target);
             Assert.True(Destination.AtDestination);
             Assert.Equal(new[] { "prepare", "apply", "reset", "recenter" }, Destination.Calls);
@@ -308,9 +320,9 @@ namespace SailCLI.Tests
         [Fact]
         public void PendingPlayerMoveBlocksShipyardMoveUntilCancelled()
         {
-            Assert.StartsWith("Locating the trade office", Execute("player moveto island 1"));
+            Assert.StartsWith("Locating the trade office", Execute("player moveto port 8"));
             Assert.StartsWith("A move is already in progress", Execute(Command));
-            Assert.Null(world.DestinationIsland);
+            Assert.Null(world.DestinationPort);
             movement.Cancel();
             Assert.StartsWith("Locating the shipyard", Execute(Command));
         }
@@ -319,7 +331,7 @@ namespace SailCLI.Tests
         public void ReportsWhyTheSelectedBoatCannotMove()
         {
             Destination.UnavailableReason = "The selected boat is no longer loaded.";
-            Execute("boat moveto island 77 3");
+            Execute("boat moveto port 77 3");
             Assert.Equal(
                 "Cannot move boat 77. The selected boat is no longer loaded.",
                 movement.Update()?.Text
@@ -329,7 +341,7 @@ namespace SailCLI.Tests
         }
 
         [Theory]
-        [InlineData("island")]
+        [InlineData("port")]
         [InlineData("shipyard")]
         public void WakesDistantBoatOnlyForPlacement(string target)
         {
@@ -350,7 +362,7 @@ namespace SailCLI.Tests
         public void WaitsForThreeReadyFramesAfterAWorldShift()
         {
             Destination.Active = false;
-            Execute("boat moveto island 77 3");
+            Execute("boat moveto port 77 3");
             Assert.Null(movement.Update());
             Assert.Null(movement.Update());
             Assert.Null(movement.Update());
@@ -361,7 +373,7 @@ namespace SailCLI.Tests
             Assert.Null(movement.Update());
             Assert.False(Destination.Active);
             Assert.Empty(Destination.Calls);
-            Assert.Equal("Moved boat 77 to the dock on Reef.", movement.Update()?.Text);
+            Assert.Equal("Moved boat 77 to the dock at Reef Harbor.", movement.Update()?.Text);
             Assert.Equal(original, Destination.Distances);
         }
 
@@ -370,7 +382,7 @@ namespace SailCLI.Tests
         {
             Destination.Active = false;
             Destination.RejectMove = true;
-            Execute("boat moveto island 77 3");
+            Execute("boat moveto port 77 3");
             Assert.Null(movement.Update());
             Assert.StartsWith("Boat physics rejected", Finish());
             Assert.False(Destination.Active);

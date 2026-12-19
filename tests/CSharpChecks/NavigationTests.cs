@@ -263,7 +263,7 @@ namespace SailCLI.Tests
             Assert.True(Execute(command).IsError);
             Assert.True(Execute("player get coords").IsError);
             world.IsLoaded = true;
-            Assert.False(Execute("boat moveto island 3").IsError);
+            Assert.False(Execute("boat moveto port 3").IsError);
             Assert.Equal("A move is already in progress.", Execute(command).Text);
             Assert.False(Execute("player get coords").IsError);
         }

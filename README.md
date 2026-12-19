@@ -58,16 +58,16 @@ boat’s bilge to 20% of capacity, while `boat set water 20` sets it to 20 units
 
 #### Navigation
 
-| Command                                       | Effect                                                       |
-| --------------------------------------------- | ------------------------------------------------------------ |
-| `player get coords`                           | Show latitude and longitude.                                 |
-| `player get distance <type> <id>`             | Show distance from you in game miles and degrees.            |
-| `player get heading <type> <id>`              | Show the compass bearing from you to the target.             |
-| `player moveto island <island id>`            | Move to the island’s trade office. The island must have one. |
-| `player moveto boat <boat id>`                | Board a boat by its numeric ID.                              |
-| `player moveto object <object id>`            | Move to an object from `world list objects`.                 |
-| `player moveto coords <latitude> <longitude>` | Move to decimal coordinates.                                 |
-| `player moveto up [meters]`                   | Move straight up to get unstuck. Defaults to 5 meters.       |
+| Command                                       | Effect                                                   |
+| --------------------------------------------- | -------------------------------------------------------- |
+| `player get coords`                           | Show latitude and longitude.                             |
+| `player get distance <type> <id>`             | Show distance from you in game miles and degrees.        |
+| `player get heading <type> <id>`              | Show the compass bearing from you to the target.         |
+| `player moveto port <port id>`                | Move to the selected port’s trade office, if it has one. |
+| `player moveto boat <boat id>`                | Board a boat by its numeric ID.                          |
+| `player moveto object <object id>`            | Move to an object from `world list objects`.             |
+| `player moveto coords <latitude> <longitude>` | Move to decimal coordinates.                             |
+| `player moveto up [meters]`                   | Move straight up to get unstuck. Defaults to 5 meters.   |
 
 For distance and heading, use `island`, `boat`, `port` or `object` with a
 numeric ID. For both player and boat moves, enter latitude first (26 to 46),
@@ -116,13 +116,14 @@ leaves you with exactly 50.
 
 ### Boats
 
-Use `world list boats` and `world list islands` to look up numeric IDs. Boat and
-island names are for display only.
+Use `world list ports` for travel destinations and `world list boats` for boat
+IDs. Ports and islands have separate IDs. A single island can have multiple
+ports.
 
-For example, `boat moveto island 40 3` docks boat 40 at island 3.
-`boat moveto island 3` docks your current boat at island 3. Both island and
-shipyard moves require an island ID. If you omit the boat ID, you must be
-aboard.
+For example, `player moveto port 8` takes you to the trade office at port 8.
+`boat moveto port 40 8` docks boat 40 at that port. Use `boat moveto port 8` to
+dock your current boat. For dock and shipyard moves, you must be aboard if you
+omit the boat ID.
 
 For moves to the player or coordinates and for condition and ownership commands,
 omitting the boat ID selects the current boat or the last one you were aboard.
@@ -131,8 +132,8 @@ omitting the boat ID selects the current boat or the last one you were aboard.
 
 | Command                                                        | Effect                                                                                                 |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `boat moveto island [boat id] <island id>`                     | Dock at the selected island.                                                                           |
-| `boat moveto shipyard [boat id] <island id>`                   | Move to the selected island’s shipyard.                                                                |
+| `boat moveto port [boat id] <port id>`                         | Dock at the selected port, if it has a recovery dock.                                                  |
+| `boat moveto shipyard [boat id] <port id>`                     | Move to the shipyard on the selected port’s island.                                                    |
 | `boat moveto player [boat id]`                                 | Bring the boat to your position on the water and place you on deck. Leave your current boat first.     |
 | `boat moveto coords [boat id] <latitude> <longitude> [nearby]` | Move to coordinates. Add `nearby` to include other owned boats within 100 meters of the selected boat. |
 
@@ -181,7 +182,7 @@ speed of the entire simulation.
 | `world list boats`           | Find boat names and IDs for boarding, moving and inspecting boats.                        |
 | `world list islands`         | Find island IDs, trade offices and shipyards. An `x` means present and `?` means unknown. |
 | `world list goods`           | Find trade good IDs for price comparisons.                                                |
-| `world list ports`           | Find port IDs and names for navigation and trade.                                         |
+| `world list ports`           | Find port IDs for travel, navigation and trade.                                           |
 | `world list regions`         | Show port regions and their IDs.                                                          |
 | `world list objects`         | Show occupied object IDs and names.                                                       |
 | `world list items`           | Show item IDs, display names and prefab names.                                            |

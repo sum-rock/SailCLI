@@ -179,7 +179,7 @@ namespace SailCLI.Util
             return sails.Result();
         }
 
-        public string PrepareBoatMove(int index, int? boatId, out IBoatDestination destination)
+        public string PrepareBoatMove(int portId, int? boatId, out IBoatDestination destination)
         {
             destination = null;
             BoatRefs boat;
@@ -197,10 +197,11 @@ namespace SailCLI.Util
             }
             if (!boat || !PlayerPlacement.Available)
                 return "Cannot move the boat right now.";
-            var horizon = Refs.islands[index].GetComponent<IslandHorizon>();
+            var port = PortAt(portId);
+            var horizon = PortHorizon(port);
             if (!horizon)
-                return $"Cannot load island {index}.";
-            destination = new BoatDestination(horizon, boat);
+                return $"Cannot load port {portId}.";
+            destination = new BoatDestination(horizon, port, boat);
             return null;
         }
 
@@ -211,22 +212,52 @@ namespace SailCLI.Util
                 || (horizon.economy && port.island == horizon.economy)
             );
 
-        public bool TryGetIsland(int index, out ITradeOffice office)
+        private static Port PortAt(int id) =>
+            Port.ports != null && id >= 0 && id < Port.ports.Length ? Port.ports[id] : null;
+
+        public string PortName(int portId)
+        {
+            var port = PortAt(portId);
+            return port ? port.GetPortName() ?? port.name : null;
+        }
+
+        private static IslandHorizon PortHorizon(Port port)
+        {
+            if (!port)
+                return null;
+            var parent = port.GetComponentInParent<IslandHorizon>();
+            if (parent || !port.island || Refs.islands == null)
+                return parent;
+            foreach (var island in Refs.islands)
+            {
+                var horizon = island ? island.GetComponent<IslandHorizon>() : null;
+                if (horizon && horizon.economy == port.island)
+                    return horizon;
+            }
+            return null;
+        }
+
+        public bool TryGetPortOffice(int portId, out ITradeOffice office)
         {
             office = null;
-            var island = Refs.islands[index];
-            var horizon = island.GetComponent<IslandHorizon>();
+            var port = PortAt(portId);
+            var horizon = PortHorizon(port);
+            if (!horizon)
+                return false;
+            if (port.GetComponent<IslandMissionOffice>())
+                office = new TradeOffice(horizon, port);
+            return true;
+        }
+
+        public bool HasTradeOffice(int islandId)
+        {
+            var horizon = Refs.islands[islandId].GetComponent<IslandHorizon>();
             if (!horizon || Port.ports == null)
                 return false;
             foreach (var port in Port.ports)
-            {
                 if (IsIslandPort(port, horizon) && port.GetComponent<IslandMissionOffice>())
-                {
-                    office = new TradeOffice(horizon: horizon, port: port);
-                    break;
-                }
-            }
-            return true;
+                    return true;
+            return false;
         }
     }
 }
