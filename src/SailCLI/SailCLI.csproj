@@ -1,40 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>netstandard2.0</TargetFramework>
-    <AssemblyName>SailCLI</AssemblyName>
-    <Authors>August</Authors>
-    <Version>0.2.0</Version>
     <PluginGuid>august.sailcli</PluginGuid>
-    <SailwindDir Condition="'$(SailwindDir)' == ''"
-      >$(HOME)/.local/share/Steam/steamapps/common/Sailwind</SailwindDir>
-    <ManagedDir>$(SailwindDir)/Sailwind_Data/Managed</ManagedDir>
+    <LangVersion>10.0</LangVersion>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../SailConsole/SailConsole.csproj" Private="false" />
+    <Using Include="SailConsole.ConsoleRow" Alias="ConsoleLine" />
+    <Using Include="SailConsole.HelpRow" Alias="HelpRow" />
+
     <Reference Include="$(ManagedDir)/Assembly-CSharp.dll" Private="false" />
     <Reference Include="$(ManagedDir)/Oculus.VR.dll" Private="false" />
     <Reference Include="$(SailwindDir)/BepInEx/core/BepInEx.dll" Private="false" />
     <Reference Include="$(SailwindDir)/BepInEx/core/0Harmony.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
-    <Reference Include="$(ManagedDir)/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.InputModule.dll" Private="false" />
-    <Reference Include="$(ManagedDir)/UnityEngine.IMGUIModule.dll" Private="false" />
-    <Reference Include="$(ManagedDir)/UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.PhysicsModule.dll" Private="false" />
   </ItemGroup>
-  <Target Name="GeneratePluginInfo" BeforeTargets="CoreCompile">
-    <ItemGroup>
-      <Compile Include="$(IntermediateOutputPath)PluginInfo.g.cs" />
-      <PluginInfoLine Include="namespace SailCLI { internal static class PluginInfo {" />
-      <PluginInfoLine Include="internal const string Guid = &quot;$(PluginGuid)&quot;%3B" />
-      <PluginInfoLine Include="internal const string Name = &quot;$(AssemblyName)&quot;%3B" />
-      <PluginInfoLine Include="internal const string Version = &quot;$(Version)&quot;%3B" />
-      <PluginInfoLine Include="} }" />
-    </ItemGroup>
-    <WriteLinesToFile
-      File="$(IntermediateOutputPath)PluginInfo.g.cs"
-      Lines="@(PluginInfoLine)"
-      Overwrite="true"
-      WriteOnlyWhenDifferent="true"
-    />
-  </Target>
 </Project>

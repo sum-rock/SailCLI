@@ -10,8 +10,13 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="../../src/SailCLI/Util/ConsoleLine.cs" />
-    <Compile Include="../../src/SailCLI/ConsoleSession.cs" />
+    <Using Include="SailConsole.ConsoleRow" Alias="ConsoleLine" />
+    <Using Include="SailConsole.HelpRow" Alias="HelpRow" />
+    <Compile
+      Include="../../src/SailConsole/*.cs"
+      Exclude="../../src/SailConsole/Plugin.cs;../../src/SailConsole/HelpTable.cs"
+    />
+    <Compile Include="../../src/SailCLI/SailCliShell.cs" />
     <Compile Include="../../src/SailCLI/Util/CsvFile.cs" />
     <Compile Include="../../src/SailCLI/World/WorldCommand.cs" />
     <Compile Include="../../src/SailCLI/World/Commands/ListCommand.cs" />

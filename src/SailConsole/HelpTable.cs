@@ -1,8 +1,7 @@
 // Aligns the CLI frame and command sections without relying on a fixed-width font.
-using SailCLI.Util;
 using UnityEngine;
 
-namespace SailCLI
+namespace SailConsole
 {
     internal sealed class HelpTable
     {
@@ -23,7 +22,7 @@ namespace SailCLI
             legend = new GUIStyle(text) { alignment = TextAnchor.MiddleCenter };
         }
 
-        public void Draw(Rect row, ConsoleLine line)
+        public void Draw(Rect row, ConsoleRow line)
         {
             if (row.width != lastWidth)
             {

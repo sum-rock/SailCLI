@@ -3,18 +3,25 @@ using System;
 using System.IO;
 using System.Linq;
 using SailCLI.Util;
+using SailConsole;
 using Xunit;
 
 namespace SailCLI.Tests
 {
-    public class WorldConsoleTests
+    [Collection("Shell registry")]
+    public class WorldConsoleTests : IDisposable
     {
         private readonly FakeWorld world = new FakeWorld();
         private readonly ConsoleSession session;
 
+        private readonly ShellRegistration registration;
+
+        public void Dispose() => registration.Dispose();
+
         public WorldConsoleTests()
         {
-            session = new ConsoleSession(world, "Test", error => throw error);
+            registration = new SailCliShell(world, "Test", error => throw error).Register("test");
+            session = ShellRegistry.Active;
         }
 
         private ConsoleLine Run(string command)

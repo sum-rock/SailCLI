@@ -1,7 +1,7 @@
 // Represents plain console output or a table row with up to four columns.
-namespace SailCLI.Util
+namespace SailConsole
 {
-    internal enum HelpRow
+    public enum HelpRow
     {
         None,
         Top,
@@ -12,7 +12,7 @@ namespace SailCLI.Util
         Bottom,
     }
 
-    internal readonly struct ConsoleLine
+    public readonly struct ConsoleRow
     {
         public readonly string Text;
         public readonly string Name;
@@ -22,7 +22,7 @@ namespace SailCLI.Util
         public readonly bool IsError;
         public readonly HelpRow Help;
 
-        public ConsoleLine(
+        public ConsoleRow(
             string text,
             string name = null,
             string thirdColumn = null,
@@ -41,19 +41,19 @@ namespace SailCLI.Util
             Help = help;
         }
 
-        public static ConsoleLine Command(
+        public static ConsoleRow Command(
             string syntax,
             string description,
             bool startsSection = false
         ) =>
-            new ConsoleLine(
+            new ConsoleRow(
                 text: syntax,
                 name: description,
                 help: startsSection ? HelpRow.SectionStart : HelpRow.Command
             );
 
-        public static ConsoleLine Error(string text) => new ConsoleLine(text: text, isError: true);
+        public static ConsoleRow Error(string text) => new ConsoleRow(text: text, isError: true);
 
-        public static implicit operator ConsoleLine(string text) => new ConsoleLine(text: text);
+        public static implicit operator ConsoleRow(string text) => new ConsoleRow(text: text);
     }
 }
