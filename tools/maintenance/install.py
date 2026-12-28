@@ -40,11 +40,11 @@ def plugin_directories(game_dir: Path) -> list[Path]:
     return directories
 
 
-def install_copies(dll: Path, destinations: list[Path]) -> None:
-    # Stage on each destination filesystem before replacing either live copy.
+def install_copies(copies: dict[Path, Path]) -> None:
+    # Stage on each destination filesystem before replacing any live copies.
     with ExitStack() as stack:
         staged = []
-        for destination in destinations:
+        for destination, dll in copies.items():
             destination.parent.mkdir(parents=True, exist_ok=True)
             folder = Path(
                 stack.enter_context(TemporaryDirectory(dir=destination.parent))
@@ -86,12 +86,21 @@ def install(game_dir: Path) -> None:
     game_dir = game_dir.expanduser().resolve()
     try:
         directories = plugin_directories(game_dir)
-        dll = rebuild(game_dir=game_dir)
-        destinations = [
-            path / settings.PLUGIN_DIRECTORY / dll.name for path in directories
-        ]
-        install_copies(dll=dll, destinations=destinations)
+        cli, console = rebuild(game_dir=game_dir)
+        copies = {}
+        for directory in directories:
+            legacy = directory / settings.LEGACY_DIRECTORY / cli.name
+            target = directory / cli.name
+            if legacy.exists():
+                if target.exists():
+                    raise click.ClickException(
+                        f"Duplicate SailCLI installations: {target} and {legacy}"
+                    )
+                target = legacy
+            copies[target] = cli
+            copies[directory / console.name] = console
+        install_copies(copies)
     except (OSError, configparser.Error, ValueError) as error:
         raise click.ClickException(str(error)) from error
-    for destination in destinations:
+    for destination in copies:
         click.echo(f"Installed {destination}")

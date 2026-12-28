@@ -1,4 +1,4 @@
-"""Build the Release plugin against the selected Sailwind installation."""
+"""Build the Release plugins against the selected Sailwind installation."""
 
 from pathlib import Path
 import subprocess
@@ -8,7 +8,7 @@ import click
 from tools import settings
 
 
-def rebuild(*, game_dir: Path) -> Path:
+def rebuild(*, game_dir: Path) -> tuple[Path, Path]:
     arguments = [
         "dotnet",
         "build",
@@ -25,7 +25,8 @@ def rebuild(*, game_dir: Path) -> Path:
             f"Build failed with status {error.returncode}"
         ) from error
 
-    dll = settings.RELEASE_DLL
-    if not dll.is_file():
-        raise click.ClickException(f"Build did not produce the Release DLL: {dll}")
-    return dll
+    outputs = settings.RELEASE_DLL, settings.CONSOLE_DLL
+    for dll in outputs:
+        if not dll.is_file():
+            raise click.ClickException(f"Build did not produce the Release DLL: {dll}")
+    return outputs

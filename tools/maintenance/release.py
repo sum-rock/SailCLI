@@ -3,6 +3,7 @@
 from pathlib import Path
 import subprocess
 import xml.etree.ElementTree as ET
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import click
 
@@ -37,9 +38,9 @@ def prepare_checkout() -> str:
 
 def release_tag() -> str:
     # MSBuild generates PluginInfo.Version from this same project property.
-    versions = ET.parse(settings.PROJECT_FILE).findall("./PropertyGroup/Version")
+    versions = ET.parse(settings.VERSION_FILE).findall("./PropertyGroup/Version")
     if len(versions) != 1 or not (versions[0].text or "").strip():
-        raise click.ClickException(f"Expected one Version in {settings.PROJECT_FILE}.")
+        raise click.ClickException(f"Expected one Version in {settings.VERSION_FILE}.")
     tag = f"v{versions[0].text.strip()}"
     ref = f"refs/tags/{tag}"
     run("git", "check-ref-format", ref)
@@ -52,7 +53,17 @@ def release_tag() -> str:
     return tag
 
 
-def publish(*, commit: str, tag: str, dll: Path, notes: Path) -> None:
+def package(tag: str, cli: Path, console: Path) -> Path:
+    archive = cli.with_name(f"SailCLI-{tag.removeprefix('v')}.zip")
+    with ZipFile(archive, "w", compression=ZIP_DEFLATED) as bundle:
+        for dll in (cli, console):
+            bundle.write(dll, arcname=dll.name)
+    return archive
+
+
+def publish(
+    *, commit: str, tag: str, archive: Path, console: Path, notes: Path
+) -> None:
     remote = settings.RELEASE_REMOTE
     ref = f"refs/tags/{tag}"
     run("git", "tag", "-a", tag, commit, "-m", f"Release {tag}")
@@ -69,7 +80,8 @@ def publish(*, commit: str, tag: str, dll: Path, notes: Path) -> None:
             "release",
             "create",
             tag,
-            str(dll),
+            str(archive),
+            str(console),
             "--verify-tag",
             "--notes-file",
             str(notes),
@@ -89,9 +101,9 @@ def publish(*, commit: str, tag: str, dll: Path, notes: Path) -> None:
     show_default=True,
 )
 def release(game_dir: Path) -> None:
-    """Switch to main, fast-forward from origin and build the Release DLL.
+    """Switch to main, fast-forward from origin and build the Release DLLs.
 
-    Ask before pushing the version tag and publishing the DLL with
+    Ask before pushing the version tag and publishing both assets with
     RELEASE_NOTES.md on GitHub. Requires a clean checkout and gh authentication.
     """
     try:
@@ -101,9 +113,10 @@ def release(game_dir: Path) -> None:
         if not notes.is_file() or not notes.read_text(encoding="utf-8").strip():
             raise click.ClickException(f"Release notes missing or empty: {notes}")
         run("gh", "auth", "status")
-        dll = rebuild(game_dir=game_dir.expanduser().resolve())
+        cli, console = rebuild(game_dir=game_dir.expanduser().resolve())
+        archive = package(tag, cli, console)
         click.echo(
-            f"Push {tag} at {commit} to {settings.RELEASE_REMOTE} and publish {dll} with {notes} on GitHub."
+            f"Push {tag} at {commit} to {settings.RELEASE_REMOTE} and publish {archive} and {console} with {notes} on GitHub."
         )
         click.confirm("Publish this release?", default=False, abort=True)
         if (
@@ -113,6 +126,6 @@ def release(game_dir: Path) -> None:
             raise click.ClickException(
                 "Checkout changed during preparation. Nothing published."
             )
-        publish(commit=commit, tag=tag, dll=dll, notes=notes)
+        publish(commit=commit, tag=tag, archive=archive, console=console, notes=notes)
     except (OSError, ET.ParseError, UnicodeError) as error:
         raise click.ClickException(str(error)) from error

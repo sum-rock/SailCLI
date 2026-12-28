@@ -1,6 +1,7 @@
 """Exercise release preparation and publication without using live services."""
 
 import subprocess
+from zipfile import ZipFile
 
 from click.testing import CliRunner
 import pytest
@@ -11,7 +12,7 @@ from tools.cli import main
 
 @pytest.fixture
 def checkout(tmp_path, monkeypatch):
-    project = tmp_path / "SailCLI.csproj"
+    project = tmp_path / "Directory.Build.props"
     project.write_text(
         "<Project><PropertyGroup><Version>1.2.3</Version></PropertyGroup></Project>"
     )
@@ -19,9 +20,10 @@ def checkout(tmp_path, monkeypatch):
     notes.write_text("SailCLI release")
     dll = tmp_path / "SailCLI.dll"
     monkeypatch.setattr(settings, "ROOT", tmp_path)
-    monkeypatch.setattr(settings, "PROJECT_FILE", project)
+    monkeypatch.setattr(settings, "VERSION_FILE", project)
     monkeypatch.setattr(settings, "RELEASE_NOTES", notes)
     monkeypatch.setattr(settings, "RELEASE_DLL", dll)
+    monkeypatch.setattr(settings, "CONSOLE_DLL", tmp_path / "SailConsole.dll")
     calls = []
     responses = {
         ("git", "rev-parse", "FETCH_HEAD"): "abc",
@@ -40,6 +42,7 @@ def checkout(tmp_path, monkeypatch):
             raise subprocess.CalledProcessError(1, args, stderr="operation failed")
         if args[0] == "dotnet":
             dll.write_bytes(b"built")
+            settings.CONSOLE_DLL.write_bytes(b"console")
         return subprocess.CompletedProcess(args, 0, stdout=reply)
 
     monkeypatch.setattr(subprocess, "run", fake_run)
@@ -66,6 +69,11 @@ def test_release_builds_and_publishes_project_version(checkout):
     assert ("gh", "auth", "status") in calls
     build = next(c for c in calls if c[0] == "dotnet")
     assert f"-p:SailwindDir={settings.ROOT / 'game'}" in build
+    archive = settings.ROOT / "SailCLI-1.2.3.zip"
+    with ZipFile(archive) as bundle:
+        assert bundle.namelist() == ["SailCLI.dll", "SailConsole.dll"]
+        assert bundle.read("SailCLI.dll") == b"built"
+        assert bundle.read("SailConsole.dll") == b"console"
     assert calls[-3:] == [
         ("git", "tag", "-a", "v1.2.3", "abc", "-m", "Release v1.2.3"),
         ("git", "push", "origin", "refs/tags/v1.2.3:refs/tags/v1.2.3"),
@@ -74,7 +82,8 @@ def test_release_builds_and_publishes_project_version(checkout):
             "release",
             "create",
             "v1.2.3",
-            str(settings.RELEASE_DLL),
+            str(archive),
+            str(settings.CONSOLE_DLL),
             "--verify-tag",
             "--notes-file",
             str(settings.RELEASE_NOTES),
@@ -127,7 +136,7 @@ def test_release_requires_notes_and_version(checkout, problem):
     elif problem == "empty notes":
         settings.RELEASE_NOTES.write_text(" ")
     else:
-        settings.PROJECT_FILE.write_text(
+        settings.VERSION_FILE.write_text(
             "<Project/>" if problem == "missing version" else "<"
         )
     result = invoke()
